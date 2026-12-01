@@ -16,6 +16,7 @@ ROJO     = (0.87, 0.12, 0.13)
 CREMA    = (0.93, 0.91, 0.86)
 
 ALBUM = [AMARILLO, VERDE, AZUL, NEGRO, ROJO]          # uColor1..5 (el orden importa: albumColor(i))
+NOMBRES = ['Amarillo', 'Verde', 'Azul', 'Negro', 'Rojo']   # lo que se lee en el menu "Color ..." de la UI
 # proyecto.json manda: 5 colores (en orden) + fondo. Si falta, quedan los de arriba.
 import json as _json, os as _os
 _cfg = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'proyecto.json')
@@ -23,6 +24,7 @@ if _os.path.exists(_cfg):
     _p = _json.load(open(_cfg, encoding='utf-8')).get('paleta', {})
     if len(_p.get('colores', [])) == 5:
         ALBUM = [tuple(c['rgb']) for c in _p['colores']]
+        NOMBRES = [str(c.get('nombre') or 'Color %d' % (i + 1)).capitalize() for i, c in enumerate(_p['colores'])]
     if _p.get('fondo'):
         CREMA = tuple(_p['fondo']['rgb'])
 TODOS = ALBUM + [CREMA]

@@ -86,16 +86,16 @@ def colocar(abrir=True):
         return
     sec = externos()
     if sec:
-        if int(B.par.Monitor.eval()) not in sec:
-            B.par.Monitor = sec[0]
+        B.par.Monitor = sec[0]          # siempre el otro monitor (no se elige)
         m = monitors[int(B.par.Monitor.eval())]
+        B.store('mon_salida', (m.width, m.height))      # para reconocerlo si se cierra la tapa de la lap
         _pon(w, 'justifyoffsetto', 'specifymonitor')
         _pon(w, 'size', 'fill')
         _pon(w, 'borders', False)
         _pon(w, 'alwaysontop', True)
         _pon(w, 'cursorvisible', 'nocursor')
-        _pon(w, 'closeescape', False)
-        donde = 'monitor externo %d (%dx%d)' % (B.par.Monitor.eval(), m.width, m.height)
+        _pon(w, 'closeescape', False)       # Esc es solo de la UI; la salida se cierra con Ctrl+Shift+X (2026-12-01)
+        donde = 'otro monitor (%dx%d)' % (m.width, m.height)
     else:
         m = monitors[0]
         k = min(1.0, 0.8 * m.width / max(1, B.par.Lienzow.eval()), 0.8 * m.height / max(1, B.par.Lienzoh.eval()))
@@ -112,9 +112,11 @@ def colocar(abrir=True):
         donde = 'la lap, ventana de prueba %dx%d (no hay monitor externo)' % (w.par.winw.eval(), w.par.winh.eval())
     if abrir:
         if w.isOpen:
+            B.store('cierre_propio', True)          # la cierra el sistema para reabrirla: no es un Esc
             w.par.winclose.pulse()
             run("op('/salida_led').par.winopen.pulse()", delayFrames=3)
         else:
+            B.store('cierre_propio', True)      # la abre el sistema: hasta que abra no es un Esc
             w.par.winopen.pulse()
     print('[salida_led] ' + donde)
     return donde
@@ -131,8 +133,43 @@ def log(txt):
         pass
 
 
+def ui_monitor():
+    """Monitor donde esta la UI: la ventana /perform si esta abierta; si no, la ventana principal de TD (se trabaja la
+    UI dentro de TD). La salida nunca va ahi (2026-12-01: le caia encima a la UI y no se alcanzaba ni el boton)."""
+    w = op('/perform')
+    if w is not None and w.isOpen:
+        return int(w.par.monitor.eval())
+    try:
+        cx = ui.windowX + ui.windowWidth / 2.0
+        cy = ui.windowY + ui.windowHeight / 2.0
+    except Exception:
+        return -1
+    xs = [i for i, m in enumerate(monitors) if m.left <= cx <= m.right]
+    if len(xs) > 1:
+        ys = [i for i in xs if min(monitors[i].top, monitors[i].bottom) <= cy <= max(monitors[i].top, monitors[i].bottom)]
+        xs = ys or xs
+    return xs[0] if xs else -1
+
+
 def externos():
-    return [i for i, m in enumerate(monitors) if not m.isPrimary]
+    """monitores para la salida: todos menos el de la UI (/perform), primero los que no son el principal"""
+    if len(monitors) == 1:              # un solo monitor: es la lap sola o el proyector con la tapa cerrada (por tamano)
+        return tapa_cerrada()
+    ui_m = ui_monitor()
+    libres = [i for i in range(len(monitors)) if i != ui_m]
+    if not libres:
+        return tapa_cerrada()
+    return sorted(libres, key=lambda i: (-monitors[i].width * monitors[i].height, monitors[i].isPrimary))    # el otro monitor: el mas grande libre
+
+
+def tapa_cerrada():
+    """LAPTOP CERRADA (2026-12-01): al cerrar la tapa queda UN monitor (el proyector) y la UI 'vive' ahi; antes eso se
+    leia como 'se perdio la pantalla externa' y la salida se cerraba. Si ese monitor mide lo mismo que el externo
+    donde estaba la salida, es el mismo: la salida sigue ahi (encima de la UI, que nadie ve con la tapa cerrada)."""
+    g = parent().fetch('mon_salida', None, search=False)
+    if g and len(monitors) == 1 and (monitors[0].width, monitors[0].height) == tuple(g):
+        return [0]
+    return []
 
 
 def modo_show(w):
@@ -149,13 +186,16 @@ def vigilar():
     sec = externos()
     if sec:
         if not w.isOpen:
-            log('abre la salida LED en el externo (estaba cerrada)')
+            log('abre la salida en el externo (estaba cerrada)')     # armada: siempre se reabre (Esc no la cierra)
             colocar(True)
-        elif not modo_show(w) or int(B.par.Monitor.eval()) not in sec:
-            log('pasa la salida LED al externo')
+            return
+        B.store('cierre_propio', False)
+        if not modo_show(w) or int(B.par.Monitor.eval()) != sec[0]:
+            log('pasa la salida al externo' + (' (laptop cerrada: sigue en el proyector)' if tapa_cerrada() else ''))
             colocar(True)
     elif w.isOpen and modo_show(w):
         log('se perdio la pantalla externa: cierra y espera a que vuelva')
+        B.store('cierre_propio', True)
         w.par.winclose.pulse()
 
 
@@ -165,17 +205,18 @@ def estado():
     w = op('/salida_led')
     abierta = w is not None and w.isOpen
     en_ext = abierta and modo_show(w) and bool(externos())
+    # SALIDA, no "LED": es la ventana de OUTPUT (pantalla completa en el otro monitor); "LED" era ambiguo (2026-11-30)
     if B.par.Prueba.eval() and abierta:
-        return ('LED · PRUEBA', 2)
+        return ('SALIDA · TEST PATTERN', 2)
     if B.par.Ledarmada.eval():
         if en_ext:
-            return ('LED · AL AIRE', 1)
+            return ('SALIDA · AL AIRE', 1)
         if not externos():
-            return ('LED · SIN PANTALLA', 3)
-        return ('LED · ABRIENDO', 2)
+            return ('SALIDA · SIN 2o MONITOR', 3)
+        return ('SALIDA · ABRIENDO', 2)
     if abierta:
-        return ('LED · PRUEBA LAP' if not en_ext else 'LED · NO ARMADA', 2)
-    return ('LED · APAGADA', 0)
+        return ('SALIDA · VENTANA DE PRUEBA' if not en_ext else 'SALIDA · ABIERTA SIN OUTPUT', 2)
+    return ('SALIDA · APAGADA', 0)
 '''
 
 

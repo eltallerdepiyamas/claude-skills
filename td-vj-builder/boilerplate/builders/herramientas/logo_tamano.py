@@ -27,7 +27,7 @@ p = S.par.Logotamano
 p.normMin, p.normMax, p.clampMin, p.min = 0.2, 1.5, True, 0.05
 
 src = open(project.folder + '/builders/herramientas/ui_bancos.py', encoding='utf-8').read()
-B = next(ast.literal_eval(n.value) for n in ast.parse(src).body if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'BANCOS')
+B = next(eval(compile(ast.Expression(n.value), 'ui_bancos', 'eval'), {'__builtins__': {}}) for n in ast.parse(src).body if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'BANCOS')
 
 
 def base_de(k):

@@ -134,7 +134,7 @@ def onFrameEnd(frame):
 
 def vivos():
     return [o for r in R.children if r.isCOMP and r.name not in SISTEMA
-            for o in [r] + list(r.findChildren()) if o.OPType != 'annotateCOMP' and not any(x in o.path for x in FUERA)]
+            for o in [r] + list(r.findChildren()) if o.type != 'annotate' and not any(x in o.path for x in FUERA)]
 
 
 def corto(l, n=6):
@@ -290,8 +290,11 @@ def reporte(s):
     return L
 
 
+# control/preshow_check.py carga este archivo con SOLO_FUNCIONES = True para usar revisar() sin arrancar la prueba
 s = R.fetch('preshow', None, search=False, storeDefault=False)
-if CANCELAR:
+if globals().get('SOLO_FUNCIONES'):
+    pass
+elif CANCELAR:
     if s:
         s['fase'] = 'cancelado'
         try:

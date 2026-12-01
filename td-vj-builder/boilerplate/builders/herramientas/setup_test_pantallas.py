@@ -127,8 +127,8 @@ p_ndi = _ensure(pg, 'Ndi', 'NDI a Resolume (ON = envia)', pg.appendToggle)
 if p_ndi.default is None or (p_ndi.val == 0 and p_ndi.default == 0):
     p_ndi.val = True
 _nd = op('/project1/ndiout1')
-if _nd is not None and hasattr(_nd.par, 'active'):
-    _nd.par.active.expr = "op('/project2/show').par.Ndi.eval()"
+if _nd is not None and hasattr(_nd.par, 'active') and 'Salidatipo' not in (_nd.par.active.expr or ''):
+    _nd.par.active.expr = "op('/project2/show').par.Ndi.eval()"      # con setup_salida.py manda Salidatipo + Ndi
 
 # ── TEST PATTERN ───────────────────────────────────────────────────────
 _ensure_header(pg, 'Septest', 'Test pattern')
@@ -205,6 +205,8 @@ for conn in nd.inputConnectors:
     except Exception:
         pass
 nd.inputConnectors[0].connect(sw)
+if p1.op('spoutout1') is not None:          # Spout (setup_salida.py) sale de lo mismo que NDI
+    p1.op('spoutout1').inputConnectors[0].connect(sw)
 
 # ---------- 4. Window COMP: abre el test en el monitor elegido ----------
 pw = p1.op('perform_test') or p1.create(windowCOMP, 'perform_test')

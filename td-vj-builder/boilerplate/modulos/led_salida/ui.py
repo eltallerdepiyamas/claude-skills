@@ -8,10 +8,14 @@
 #   - El preview se ajusta a la proporcion de lo que muestra (16:9 show, filas x columnas, tira en linea).
 #   - Chip LED en la barra de arriba: gris apagada · verde al aire · ambar prueba · rojo sin pantalla.
 # Requiere led_mapeo y led_salida, y la UI de setup_ui.py (/project2/ui_perform).
+try:
+    ParMode
+except NameError:          # al rehacer la UI desde tdvj_core no viene en el contexto
+    ParMode = type(op('/project2').pars()[0].mode)
 
 U = op('/project2/ui_perform')
 B = op('/project1/led')
-SHOW_RGB = (0.08, 0.72, 0.72)
+SHOW_RGB = (0.25, 0.78, 0.85)        # acento SHOW del tema de setup_ui.py (2026-11-18)
 
 LIB = '''# led_ui_lib — pestana LED de la UI (lo escribe modulos/led_salida/ui.py; no editar aqui)
 BOX = %r     # x, y, w, h del preview de SHOW
@@ -49,7 +53,7 @@ CHIP = ((0.25, 0.25, 0.27), (0.10, 0.50, 0.25), (0.85, 0.55, 0.05), (0.85, 0.10,
 
 def _estado():
     m = op('/project1/led/led_ventana')
-    return m.module.estado() if m is not None else ('LED · ?', 0)
+    return m.module.estado() if m is not None else ('SALIDA · ?', 0)
 
 
 def chip_txt():
@@ -58,6 +62,14 @@ def chip_txt():
 
 def chip_rgb(k):
     return CHIP[_estado()[1]][k]
+
+
+# pastilla (tema de setup_ui.py): fondo neutro, punto y texto del color del estado
+TINTA = ((0.60, 0.61, 0.64), (0.19, 0.82, 0.35), (1.0, 0.62, 0.04), (1.0, 0.27, 0.23))
+
+
+def chip_tinta(k):
+    return TINTA[_estado()[1]][k]
 '''
 
 
@@ -113,8 +125,11 @@ else:
         v.par.text = label
         v.par.x, v.par.y, v.par.w, v.par.h = x3 + i * bw, ytop - 34, bw - 2, 34
         for j, ch in enumerate('rgb'):
-            getattr(v.par, 'bgcolor' + ch).expr = ("%g * (1.0 if op('/project1/led').par.Vistaui == '%s' else 0.3)"
-                                                   % (SHOW_RGB[j], k))
+            # segmented control: la elegida con el acento y letra blanca, la otra gris
+            getattr(v.par, 'bgcolor' + ch).expr = ("%g if op('/project1/led').par.Vistaui == '%s' else %g"
+                                                   % (SHOW_RGB[j], k, (0.17, 0.17, 0.18)[j]))
+            getattr(v.par, 'fontcolor' + ch).expr = ("%g if op('/project1/led').par.Vistaui == '%s' else %g"
+                                                     % (1.0, k, (0.60, 0.61, 0.64)[j]))
         v.store('tipo', 'LEDVISTA')
         v.store('dato', k)
         hecho.append(v)
@@ -143,9 +158,12 @@ else:
     cx = plantilla.par.x.eval() - 170
     ch = copia(plantilla, 'btn_led_estado')
     ch.par.x, ch.par.w = cx, 160
-    ch.par.text.expr = "op('led_ui_lib').module.chip_txt() if absTime.frame >= 0 else ''"
+    ch.par.text.expr = "'●  ' + op('led_ui_lib').module.chip_txt() if absTime.frame >= 0 else ''"
     for k, c in enumerate('rgb'):
-        getattr(ch.par, 'bgcolor' + c).expr = "op('led_ui_lib').module.chip_rgb(%d) if absTime.frame >= 0 else 0" % k
+        getattr(ch.par, 'bgcolor' + c).expr = ''
+        getattr(ch.par, 'bgcolor' + c).mode = ParMode.CONSTANT
+        getattr(ch.par, 'bgcolor' + c).val = (0.17, 0.17, 0.18)[k]
+        getattr(ch.par, 'fontcolor' + c).expr = "op('led_ui_lib').module.chip_tinta(%d) if absTime.frame >= 0 else 0.6" % k
     ch.store('tipo', 'TAB')
     ch.store('dato', 'show:led')
     if tit is not None:

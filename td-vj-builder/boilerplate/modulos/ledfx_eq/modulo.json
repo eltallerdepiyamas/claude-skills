@@ -1,9 +1,9 @@
 {
   "nombre": "ledfx_eq",
-  "version": "1.0",
+  "version": "2.0",
   "origen": "Casa Bacardi x Corona Capital (2026-11-20)",
   "familia": "ledfx",
-  "descripcion": "EQ DE BOCINAS: cada slice / tablero es una banda del espectro (12 bocinas = 12 bandas, autonivel por banda). Brillo · anillo que crece · nivel tipo VU. Segunda capa.",
+  "descripcion": "EQ DE BOCINAS: cada slice / tablero es una banda del espectro (12 bocinas = 12 bandas, autonivel por banda). Brillo · anillo que crece · nivel tipo VU. Segunda capa. v2 (2026-11-21): + medidor gigante 4x3, segmentos LED, espejo, logo que late; pico que cae; dos tintas; orden de bandas al azar con auto_capa.",
   "requiere": [],
   "detecta": [
     "/project1/slices/eq_led",

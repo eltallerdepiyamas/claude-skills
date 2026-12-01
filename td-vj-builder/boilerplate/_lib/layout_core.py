@@ -67,7 +67,7 @@ def _reloj(comp, slot_vel):
     """Reloj acumulado del layout (uPhase): un Speed CHOP suma la velocidad del slot 2 (con su audio)
     cuadro por cuadro. Los shaders usan uPhase en vez de uTime * velocidad: asi un cambio de velocidad
     (knob, slider o audio) acelera o frena el movimiento, nunca lo hace brincar."""
-    name, _uni, mn, mx, _d = slot_vel
+    name, _uni, mn, mx, _d = slot_vel[:5]
     vel = core._new(comp, constantCHOP, 'tdvj_vel', -500, 450)
     vel.par.name0 = 'vel'
     vel.par.value0.expr = core._slot_expr(comp, name, mn, mx) or '1'
@@ -100,38 +100,58 @@ def _contract(comp, page_name, five_slots, extras, colors, audio_target):
         raise ValueError('audio_target %r no es uno de los 5 slots %s' % (audio_target, names))
 
     pg = core._page(comp, page_name)
-    keep = []
-    for i, (name, _uni, mn, mx, dflt) in enumerate(five_slots):
-        core._float(pg, name, '%d %s' % (i + 1, name), mn, mx, dflt)
+    # secciones como en tdvj_core.build_contract (2026-11-30, UI_LAB)
+    core._header(pg, 'Hprincipales', 'PRINCIPALES (1-5)')
+    keep = ['Hprincipales']
+    for i, spec in enumerate(five_slots):
+        name, _uni, mn, mx, dflt = spec[:5]
+        core._float(pg, name, '%d %s' % (i + 1, spec[5] if len(spec) > 5 else name), mn, mx, dflt)
         keep.append(name)
-    for (name, _uni, mn, mx, dflt) in extras:
-        core._float(pg, name, name, mn, mx, dflt)
-        keep.append(name)
+    if extras:
+        core._header(pg, 'Hextras', 'EXTRAS')
+        keep.append('Hextras')
+    for spec in extras:
+        core._extra(pg, spec)
+        keep.append(spec[0])
+    if colors:
+        core._header(pg, 'Hcolores', 'COLORES')
+        keep.append('Hcolores')
     for (name, _uni, rgb) in colors:
         core._rgb(pg, name, name, rgb)
         keep.append(name)
+    core._header(pg, 'Hbypass', 'BYPASS Y RESET')
     core._toggle(pg, 'Bypass', 'Bypass', False)
-    keep.append('Bypass')
+    keep += ['Hbypass', 'Bypass']
+    if hasattr(comp.par, 'Resetfb') and comp.par.Resetfb.page.name == page_name:
+        keep.append('Resetfb')
     core._prune_and_sort(pg, keep)
 
     ap = core._page(comp, 'Audio')
-    core._toggle(ap, 'Audioreact', 'Audio React', True)
-    core._toggle(ap, 'Low', 'Low', True)
-    core._toggle(ap, 'Mid', 'Mid', False)
-    core._toggle(ap, 'High', 'High', False)
-    core._menu(ap, 'Audiotarget', 'Audio Target', names,
+    core._header(ap, 'Hreacciona', 'AUDIO 1')                       # mismos nombres que tdvj_core (2026-12-01)
+    core._header(ap, 'Hgraves', 'AUDIO 2  ·  SOLO GRAVES (low)')
+    core._header(ap, 'Hlectura', 'LECTURA')
+    core._toggle(ap, 'Audioreact', 'Audio (prendido)', True)
+    core._toggle(ap, 'Low', 'Escucha graves (low)', True)
+    core._toggle(ap, 'Mid', 'Escucha medios (mid)', False)
+    core._toggle(ap, 'High', 'Escucha agudos (high)', False)
+    core._menu(ap, 'Audiotarget', 'Mueve', names,
                ['%d %s' % (i + 1, n) for i, n in enumerate(names)], audio_target or names[0])
-    core._float(ap, 'Audiomult', 'Audio Mult', 0.0, 3.0, 1.0)
-    core._float(ap, 'Smooth', 'Smooth (s)', 0.0, 1.0, 0.12)
+    core._float(ap, 'Audiomult', 'Cuanto', 0.0, 3.0, 1.0)
+    # AUDIO 2 · SOLO GRAVES (2026-12-01): la misma segunda ruta que las bases; en escenas nace en 'nada' (marco, zoom,
+    # gap... con los graves no siempre conviene). Se elige por escena en su pagina Audio.
+    core._menu(ap, 'Bajotarget', 'Mueve', ['nada'] + list(names),
+               ['nada'] + ['%d %s' % (i + 1, n) for i, n in enumerate(names)], 'nada')
+    core._float(ap, 'Bajocant', 'Cuanto', 0.0, 1.0, 0.35)
+    core._float(ap, 'Smooth', 'Suavizado (s)', 0.0, 1.0, 0.12)
     core._opref(ap, 'Audiochop', 'Audio CHOP', core.AUDIO_SOURCE, style='CHOP')
-    energy = core._float(ap, 'Energy', 'Energy (lectura)', 0.0, 3.0, 0.0)
+    energy = core._float(ap, 'Energy', 'Energia (AUDIO 1)', 0.0, 3.0, 0.0)
     energy.clampMax = False
     energy.expr = ('({l} * me.par.Low + {m} * me.par.Mid + {h} * me.par.High)'
                    ' * me.par.Audiomult * me.par.Audioreact').format(
         l=core._band_expr('low'), m=core._band_expr('mid'), h=core._band_expr('high'))
     energy.readOnly = True
-    core._prune_and_sort(ap, ['Audioreact', 'Low', 'Mid', 'High', 'Audiotarget', 'Audiomult',
-                              'Smooth', 'Audiochop', 'Energy'])
+    core._prune_and_sort(ap, ['Hreacciona', 'Audioreact', 'Low', 'Mid', 'High', 'Audiotarget', 'Audiomult',
+                              'Hgraves', 'Bajotarget', 'Bajocant', 'Hlectura', 'Smooth', 'Audiochop', 'Energy'])
 
 
 def build_layout(name, shader, five_slots, extras=(), colors=(), hero=False, num_cams=5,
@@ -173,6 +193,9 @@ def build_layout(name, shader, five_slots, extras=(), colors=(), hero=False, num
             for sub, v in zip(p.tuplet, rgb):
                 if sub.mode == type(sub.mode).CONSTANT:
                     sub.val = v
+    # los colores que salen de la paleta se reponen en cada build: moverlos a mano no sirve -> fuera del panel
+    # de perform (ui_lib.todos lee este store). Un color propio de la escena (no de la paleta) si se ensena.
+    comp.store('ui_ocultar_paleta', [n for (n, _u, rgb) in colors if paleta.es_del_album(rgb)])
     core.clear_managed(comp)
 
     # cámaras: Select TOP por CAM_n de escena_modular

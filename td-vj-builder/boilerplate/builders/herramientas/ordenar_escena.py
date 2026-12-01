@@ -17,13 +17,13 @@ if RESTAURAR:
 else:
     json.dump({o.path: [o.nodeX, o.nodeY, list(o.color)] for o in S.children}, open(F, 'w', encoding='utf-8'), indent=0)
     n = orden_escena.acomodar(S)
-    xs = [o.nodeX for o in S.children if o.OPType != 'annotateCOMP']
-    ys = [o.nodeY for o in S.children if o.OPType != 'annotateCOMP']
+    xs = [o.nodeX for o in S.children if o.type != 'annotate']
+    ys = [o.nodeY for o in S.children if o.type != 'annotate']
     pos = {}
     for o in S.children:
-        if o.OPType != 'annotateCOMP' and o.dock is None:
+        if o.type != 'annotate' and o.dock is None:
             pos.setdefault((o.nodeX, o.nodeY), []).append(o.name)
     enc = [v for v in pos.values() if len(v) > 1]
     print('[ok] escena_modular acomodada: %d nodos | ancho %d alto %d | encimados %d %s | recuadros %d' % (
         n, max(xs) - min(xs), max(ys) - min(ys), len(enc), enc[:3],
-        len([o for o in S.children if o.OPType == 'annotateCOMP'])))
+        len([o for o in S.children if o.type == 'annotate'])))

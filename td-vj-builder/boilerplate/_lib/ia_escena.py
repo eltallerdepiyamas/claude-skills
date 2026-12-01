@@ -1,0 +1,73 @@
+"""
+ia_escena.py — conecta una ESCENA (layout_* de escena_modular) con los modulos de IA de camara (2026-12-01).
+Se llama en el builder DESPUES de layout_core.build_layout(**CONFIG):
+
+    import ia_escena
+    ia_escena.conectar(comp, mascara=True, profundidad=False)
+
+Que hace:
+  - agrega al GLSL del layout las entradas de la IA, en este orden despues de las camaras:
+      mascara      -> /project2/ia_recorte/out1      (blanco = persona)
+      profundidad  -> /project2/ia_profundidad/out1  (blanco = cerca)
+    Con una camara: sTD2DInputs[0] = camara, [1] = mascara (o profundidad), [2] = profundidad (si van las dos).
+  - uniforms uIaMascara / uIaProf = 1 cuando la IA ya tiene imagen fresca, 0 si no (modulo apagado, cargando
+    o no instalado): el shader enseña la camara normal en vez de negro.
+  - tag usa_ia_recorte / usa_ia_profundidad en el layout: con el modo AUTOMATICO del modulo, la IA solo trabaja
+    mientras una escena con ese tag esta AL AIRE (el resto del tiempo el modelo espera cargado sin gastar GPU).
+  - si el modulo no esta instalado, la entrada es negra (Constant TOP) y lo avisa.
+Los nodos llevan el tag 'tdvj': build_layout los borra y este modulo los rehace en cada build.
+"""
+try:
+    from td import *  # noqa: F401,F403
+except ImportError:
+    pass
+
+import tdvj_core as core
+
+MODULOS = {'mascara': ('ia_recorte', 'uIaMascara', 'usa_ia_recorte'),
+           'profundidad': ('ia_profundidad', 'uIaProf', 'usa_ia_profundidad')}
+
+
+def conectar(comp, mascara=False, profundidad=False):
+    g = comp.op('glsl_layout')
+    if g is None:
+        raise ValueError('%s no tiene glsl_layout (correr build_layout antes)' % comp.path)
+    for t in [t for t in comp.tags if t.startswith('usa_ia_')]:
+        comp.tags.remove(t)
+    pedidas = [k for k, quiero in (('mascara', mascara), ('profundidad', profundidad)) if quiero]
+    specs = []
+    y = -130 * len(g.inputs) - 100
+    for k in pedidas:
+        modulo, uni, tag = MODULOS[k]
+        R = op('/project2')
+        m = R.op(modulo)
+        if m is not None and m.op('out1') is not None:
+            s = core._new(comp, selectTOP, 'ia_' + k, -500, y)
+            s.par.top = m.op('out1').path
+            listo = "op('/project2/%s/ia_lib').module.listo()" % modulo
+        else:
+            s = core._new(comp, constantTOP, 'ia_' + k, -500, y)
+            s.par.colorr = s.par.colorg = s.par.colorb = 0
+            core._set(s, 'resolutionw', 64)
+            core._set(s, 'resolutionh', 36)
+            listo = '0'
+            core.warn('%s no esta instalado: la escena %s enseña la camara sin %s (instalar modulos/%s)'
+                      % (modulo, comp.name, k, modulo))
+        s.outputConnectors[0].connect(g)       # siguiente entrada libre del GLSL Multi
+        comp.tags.add(tag)
+        specs.append((uni, [listo]))
+        y -= 130
+    # bloques de uniforms extra despues de los que puso build_layout
+    n0 = 0
+    while getattr(g.par, 'vec%dname' % n0, None) is not None and str(getattr(g.par, 'vec%dname' % n0).eval()):
+        n0 += 1
+    try:
+        g.seq.vec.numBlocks = n0 + len(specs)
+    except Exception:
+        pass
+    for i, (uni, vals) in enumerate(specs):
+        getattr(g.par, 'vec%dname' % (n0 + i)).val = uni
+        getattr(g.par, 'vec%dvaluex' % (n0 + i)).expr = vals[0]
+    core.log('%s: IA conectada (%s) · los avisos "%s SIN asignar" de arriba ya quedaron resueltos aqui' % (
+        comp.name, ', '.join(pedidas) or 'nada', ' / '.join(s[0] for s in specs)))
+    return comp

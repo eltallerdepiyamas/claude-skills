@@ -148,6 +148,31 @@ def _float(page, name, label, mn, mx, default):
     return p
 
 
+def _header(page, name, label):
+    """Titulo de seccion (regla de la UI: secciones con titulo en MAYUSCULAS; el panel de perform oculta
+    una seccion que se queda sin nada visible)."""
+    p, _created = _upsert(page, 'Header', name, label)
+    return p
+
+
+def _extra(page, spec):
+    """Un extra del builder: (Par, uniform, min, max, default[, etiqueta]).
+    min = 'paleta' -> menu con los nombres de la paleta del show (el shader recibe el indice como antes:
+    ~0.02 amarillo ... ~0.82 el 5o, para shaders que hacen pal(u * 5.0)); default = indice 0-4."""
+    name, _uni, mn, mx, dflt = spec[:5]
+    label = spec[5] if len(spec) > 5 else name
+    if mn == 'paleta':
+        import paleta
+        p, created = _upsert(page, 'Menu', name, label)
+        p.menuNames = ['c%d' % (i + 1) for i in range(5)]
+        p.menuLabels = list(paleta.NOMBRES)
+        p.default = 'c%d' % (int(dflt or 0) + 1)
+        if created:
+            p.val = p.default
+        return p
+    return _float(page, name, label, mn, mx, dflt)
+
+
 def _int(page, name, label, mn, mx, default):
     p, created = _upsert(page, 'Int', name, label)
     p.min, p.max = mn, mx
@@ -255,40 +280,64 @@ def build_contract(comp, page_name, five_slots, extras=(), colors=(), resolution
         raise ValueError('FIVE_SLOTS debe tener exactamente 5 entradas (tiene %d)' % len(five_slots))
 
     pg = _page(comp, page_name)
-    keep = []
-    for i, (name, _uni, mn, mx, dflt) in enumerate(five_slots):
-        _float(pg, name, '%d %s' % (i + 1, name), mn, mx, dflt)
+    # secciones (2026-11-30, UI_LAB): lo que se toca en show arriba, lo demas despues
+    _header(pg, 'Hprincipales', 'PRINCIPALES (1-5)')
+    keep = ['Hprincipales']
+    for i, spec in enumerate(five_slots):     # (Par, uniform, min, max, default[, etiqueta])
+        name, _uni, mn, mx, dflt = spec[:5]
+        _float(pg, name, '%d %s' % (i + 1, spec[5] if len(spec) > 5 else name), mn, mx, dflt)
         keep.append(name)
-    for (name, _uni, mn, mx, dflt) in extras:
-        _float(pg, name, name, mn, mx, dflt)
-        keep.append(name)
+    if extras:
+        _header(pg, 'Hextras', 'EXTRAS')
+        keep.append('Hextras')
+    for spec in extras:
+        _extra(pg, spec)
+        keep.append(spec[0])
+    if colors:
+        _header(pg, 'Hcolores', 'COLORES')
+        keep.append('Hcolores')
     for (name, _uni, rgb) in colors:
         _rgb(pg, name, name, rgb)
         keep.append(name)
+    _header(pg, 'Hbypass', 'BYPASS Y RESET')      # Reset estela (_feedback) cae aqui, al final de la pagina
     _toggle(pg, 'Bypass', 'Bypass', False)
-    keep.append('Bypass')
+    keep += ['Hbypass', 'Bypass']
+    if hasattr(comp.par, 'Resetfb') and comp.par.Resetfb.page.name == page_name:
+        keep.append('Resetfb')                     # no se borra al reconstruir (se vuelve a crear despues igual)
     _prune_and_sort(pg, keep)
 
     # Audio: todas las bases pueden ser audio-reactivas
     ap = _page(comp, 'Audio')
-    _toggle(ap, 'Audioreact', 'Audio React', True)
-    _toggle(ap, 'Low', 'Low', True)
-    _toggle(ap, 'Mid', 'Mid', False)
-    _toggle(ap, 'High', 'High', False)
+    # Pagina Audio (2026-12-01, "menos es mas"): dos rutas con nombres claros; GRAVES / MEDIOS / AGUDOS como en las
+    # barras de EN VIVO (antes Low / Mid / High y "Bajos"). Solo cambian etiquetas: los nombres internos no.
+    #   AUDIO 1               escucha Graves / Medios / Agudos -> mueve un slider (Audiotarget, Audiomult)
+    #   AUDIO 2 · SOLO GRAVES los graves -> otro slider (Bajotarget, Bajocant; su propio apagado = 'nada', no depende de
+    #                         'Audio (prendido)', que es el de AUDIO 1); por default el de warp / distorsion
+    #                         de la base o el slot 5 (comodin); 'nada' = apagada. Se conserva lo que el show eligio.
+    _header(ap, 'Hreacciona', 'AUDIO 1')
+    _header(ap, 'Hgraves', 'AUDIO 2  ·  SOLO GRAVES (low)')
+    _header(ap, 'Hlectura', 'LECTURA')
+    _toggle(ap, 'Audioreact', 'Audio (prendido)', True)
+    _toggle(ap, 'Low', 'Escucha graves (low)', True)
+    _toggle(ap, 'Mid', 'Escucha medios (mid)', False)
+    _toggle(ap, 'High', 'Escucha agudos (high)', False)
     slot_names = [s[0] for s in five_slots]
-    _menu(ap, 'Audiotarget', 'Audio Target', slot_names,
+    _menu(ap, 'Audiotarget', 'Mueve', slot_names,
           ['%d %s' % (i + 1, n) for i, n in enumerate(slot_names)], slot_names[0])
-    _float(ap, 'Audiomult', 'Audio Mult', 0.0, 3.0, 1.0)
-    _float(ap, 'Smooth', 'Smooth (s)', 0.0, 1.0, 0.12)
+    _float(ap, 'Audiomult', 'Cuanto', 0.0, 3.0, 1.0)
+    _menu(ap, 'Bajotarget', 'Mueve', ['nada'] + slot_names,
+          ['nada'] + ['%d %s' % (i + 1, n) for i, n in enumerate(slot_names)], bajo_default(slot_names))
+    _float(ap, 'Bajocant', 'Cuanto', 0.0, 1.0, 0.35)
+    _float(ap, 'Smooth', 'Suavizado (s)', 0.0, 1.0, 0.12)
     _opref(ap, 'Audiochop', 'Audio CHOP', AUDIO_SOURCE, style='CHOP')
-    energy = _float(ap, 'Energy', 'Energy (lectura)', 0.0, 3.0, 0.0)
+    energy = _float(ap, 'Energy', 'Energia (AUDIO 1)', 0.0, 3.0, 0.0)
     energy.clampMax = False
     energy.expr = ('({l} * me.par.Low + {m} * me.par.Mid + {h} * me.par.High)'
                    ' * me.par.Audiomult * me.par.Audioreact').format(
         l=_band_expr('low'), m=_band_expr('mid'), h=_band_expr('high'))
     energy.readOnly = True
-    _prune_and_sort(ap, ['Audioreact', 'Low', 'Mid', 'High', 'Audiotarget', 'Audiomult',
-                         'Smooth', 'Audiochop', 'Energy'])
+    _prune_and_sort(ap, ['Hreacciona', 'Audioreact', 'Low', 'Mid', 'High', 'Audiotarget', 'Audiomult',
+                         'Hgraves', 'Bajotarget', 'Bajocant', 'Hlectura', 'Smooth', 'Audiochop', 'Energy'])
 
     # Salida: resolución de la base. Por default SIGUE a la resolución maestra del show (escena_modular →
     # Resolucion): cambiar esa cambia todo. Si escribes un número a mano en una base, esa base se queda con
@@ -435,6 +484,18 @@ def _black(comp, x, y):
     return b
 
 
+AUDIO_ESCALA = 0.5       # cuanto del rango del slider mueve el Audio Target con energia 1 (antes 1.0 = todo el rango)
+WARP_RE = re.compile('warp|distor|displa|fold|bend|wobble|onda', re.I)
+
+
+def bajo_default(slot_names):
+    """A donde van los graves por default: el slot de warp / distorsion si hay uno; si no, el 5 (comodin)."""
+    for n in slot_names:
+        if WARP_RE.search(n):
+            return n
+    return slot_names[4] if len(slot_names) > 4 else 'nada'
+
+
 def _slot_expr(comp, name, mn, mx, audio=True):
     """Expresión del uniform: slider + energía de audio (si este slot es el Audiotarget)."""
     if getattr(comp.par, name, None) is None:
@@ -442,9 +503,13 @@ def _slot_expr(comp, name, mn, mx, audio=True):
         return None
     if not audio:
         return 'parent().par.%s' % name
-    return ("tdu.clamp(parent().par.{n} + (parent().par.Energy * {rng} "
-            "if parent().par.Audiotarget.eval() == '{n}' else 0), {mn}, {mx})"
-            ).format(n=name, rng=float(mx - mn), mn=float(mn), mx=float(mx))
+    # AUDIO_ESCALA (2026-12-01): antes Energy x el rango COMPLETO (energia 0.5 = medio slider de golpe: "muy intenso")
+    return ("tdu.clamp(parent().par.{n} + (parent().par.Energy * {rng} * {esc} "
+            "if parent().par.Audiotarget.eval() == '{n}' else 0) + ({bajo} * parent().par.Bajocant * "
+            "{rng} if getattr(parent().par, 'Bajotarget', None) is not None and "
+            "parent().par.Bajotarget.eval() == '{n}' else 0), {mn}, {mx})"
+            ).format(n=name, rng=float(mx - mn), mn=float(mn), mx=float(mx), bajo=_chan_expr('audio_smooth', 'low'),
+                     esc=AUDIO_ESCALA)
 
 
 def _bind_vectors(glsl, specs):
@@ -489,11 +554,16 @@ def check_uniforms(abspath, bound):
 
 def _slot_specs(comp, five_slots, extras, colors):
     specs = []
-    for (name, uni, mn, mx, _d) in five_slots:
+    for spec in five_slots:
+        name, uni, mn, mx = spec[:4]
         e = _slot_expr(comp, name, mn, mx)
         specs.append((uni, [e]) if e else None)
-    for (name, uni, mn, mx, _d) in extras:
-        e = _slot_expr(comp, name, mn, mx, audio=False)
+    for spec in extras:
+        name, uni, mn, mx = spec[:4]
+        if mn == 'paleta':      # menu de la paleta: indice -> 0.02 / 0.22 / 0.42 / 0.62 / 0.82 (cae en su color con pal(u*5))
+            e = "(parent().par.%s.menuIndex + 0.1) / 5.0" % name if getattr(comp.par, name, None) is not None else None
+        else:
+            e = _slot_expr(comp, name, mn, mx, audio=False)
         specs.append((uni, [e]) if e else None)
     for (name, uni, _rgb) in colors:
         specs.append((uni, ['parent().par.%sr' % name, 'parent().par.%sg' % name,

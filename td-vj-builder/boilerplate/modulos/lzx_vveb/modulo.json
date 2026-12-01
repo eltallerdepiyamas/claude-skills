@@ -1,0 +1,11 @@
+{
+  "nombre": "lzx_vveb",
+  "version": "1.0",
+  "origen": "LZX video synth / memory palace (importado de _referencia/LZX/VVeb.tox)",
+  "familia": "lzx",
+  "descripcion": "VVeb como FX global entre curcuitBending1 y color_final. Memory palace / feedback con hue, zoom, mirror, scroll, scan, tile, freeze. Apagado por default (switch en dry). Paginas VVeb y VVebmodos en /project2/show.",
+  "requiere": [],
+  "detecta": "/project1/lzx_vveb",
+  "ui": "ui.py",
+  "opcional": []
+}

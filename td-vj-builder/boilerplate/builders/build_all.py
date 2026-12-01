@@ -29,6 +29,8 @@ def run():
     for path in BUILDERS:
         name = os.path.basename(path)
         print('[build_all] ── %s' % name)
+        if '_log' in globals():           # desde armar.py: deja rastro por builder en control/armar_log.txt
+            _log('   build_all -> ' + name)
         try:
             with open(path, encoding='utf-8') as f:
                 code = compile(f.read(), path, 'exec')

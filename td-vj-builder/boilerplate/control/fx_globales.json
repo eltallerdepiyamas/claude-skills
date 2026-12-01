@@ -1,0 +1,20 @@
+{
+ "fx": [
+  {
+   "clave": "bl",
+   "nombre": "BLEND"
+  },
+  {
+   "clave": "fb",
+   "nombre": "FEEDBACK"
+  },
+  {
+   "clave": "cb",
+   "nombre": "CIRCUIT B."
+  },
+  {
+   "clave": "vveb",
+   "nombre": "VVEB"
+  }
+ ]
+}

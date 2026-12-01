@@ -1,0 +1,12 @@
+# CREDITOS del show — una CARTA por bloque; una linea vacia = carta nueva.
+#   primer renglon  = el rol (sale chico) · los demas = los nombres (salen grandes, uno por renglon)
+#   una carta de un solo renglon sale grande (sirve para "GRACIAS" o el nombre del artista)
+#   CARTA EN COLUMNAS: renglones "Nombre | rol" -> nombre grande y rol chico debajo; "Crew | 4" fija 4 columnas.
+# Las lineas que empiezan con # no cuentan. Al guardar se recarga solo.
+
+Artista
+
+Visuales
+Nombre Apellido
+
+Gracias

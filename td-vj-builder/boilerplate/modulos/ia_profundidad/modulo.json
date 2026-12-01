@@ -1,0 +1,13 @@
+{
+  "nombre": "ia_profundidad",
+  "version": "1.1",
+  "origen": "BOILERPLATE_TD (2026-12-01)",
+  "familia": "ia",
+  "descripcion": "Mapa de profundidad de una camara normal con IA (Depth Anything V2 Small) en un proceso aparte: si la IA truena, TD sigue. Salida /project2/ia_profundidad/out1 (blanco = cerca). Pagina Profundidad del show. Necesita _recursos_td/ia (modelo + onnxruntime). Modo Automatico: la IA solo trabaja con su escena al aire. Trae la escena NIEBLA (9-x, single cam; usa ia_recorte si esta). Solo Windows por ahora.",
+  "requiere": [],
+  "detecta": "/project2/ia_profundidad",
+  "ui": null,
+  "opcional": [
+    "ia_recorte"
+  ]
+}

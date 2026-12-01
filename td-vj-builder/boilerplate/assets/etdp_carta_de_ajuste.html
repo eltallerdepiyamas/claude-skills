@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carta de ajuste · El Taller de Piyamas</title>
+<style>
+  :root {
+    --tinta: #1f1f19; --papel: #f5f0ec; --azul: #1836ff; --amarillo: #f6f524; --verde: #006a3b; --oro: #eec83d;
+    --f-titulo: "Hobo Std", "AG Schulbuch Two BQ", "Arial Black", sans-serif;
+    --f-texto: "AG Schulbuch Two BQ", "Helvetica Neue", Arial, sans-serif;
+    --f-disparo: "Brush Script MT", "Brush Script Std", cursive;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { font-family: var(--f-texto); color: var(--papel); }
+  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #000; }
+  canvas { display: block; max-width: 100%; max-height: 100%; image-rendering: pixelated; }
+
+  #panel {
+    position: fixed; top: 12px; left: 12px; width: 312px; max-height: calc(100% - 24px); overflow: auto;
+    background: var(--tinta); border: 3px solid var(--amarillo); padding: 16px; font-size: 13px; z-index: 10;
+  }
+  #panel.hidden { display: none; }
+  .brandhead { display: flex; align-items: baseline; gap: 8px; margin: 0 0 2px; }
+  #panel h1 { font-family: var(--f-titulo); font-weight: 500; font-size: 26px; line-height: .95; margin: 0; color: var(--amarillo); }
+  .disparo { font-family: var(--f-disparo); font-style: italic; font-size: 22px; color: var(--papel); }
+  .rotulo { font-weight: 500; font-size: 11px; letter-spacing: .02em; text-transform: uppercase; margin: 6px 0 14px; color: var(--papel); }
+  label.field { display: block; margin-bottom: 10px; }
+  .lbl { display: block; font-weight: 500; font-size: 11px; letter-spacing: .02em; text-transform: uppercase; color: var(--amarillo); margin-bottom: 4px; }
+  .row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .row > label { flex: 1; }
+  select, input[type=number], input[type=text] {
+    width: 100%; background: var(--tinta); color: var(--papel); border: 2px solid var(--papel); border-radius: 0;
+    padding: 7px 8px; font: inherit; font-size: 13px; min-height: 36px;
+  }
+  select option, select optgroup { background: var(--tinta); color: var(--papel); }
+  select:focus, input:focus, button:focus-visible { outline: 3px solid var(--amarillo); outline-offset: 1px; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 2px solid var(--papel); margin-bottom: 12px; }
+  .seg button { border: 0; border-right: 2px solid var(--papel); min-height: 36px; }
+  .seg button:last-child { border-right: 0; }
+  .seg button[aria-pressed="true"] { background: var(--amarillo); color: var(--tinta); }
+  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 4px 0 12px; }
+  .checks label { display: flex; gap: 6px; align-items: center; cursor: pointer; min-height: 26px; font-weight: 500; }
+  .checks input { accent-color: var(--amarillo); width: 16px; height: 16px; }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button {
+    background: var(--tinta); color: var(--papel); border: 2px solid var(--papel); border-radius: 0; padding: 8px;
+    font: inherit; font-weight: 500; font-size: 13px; cursor: pointer; min-height: 44px;
+  }
+  button:hover { background: #2e2e26; }
+  button.primary { background: var(--amarillo); color: var(--tinta); border-color: var(--amarillo); font-family: var(--f-titulo); font-size: 16px; }
+  button.primary:hover { background: var(--amarillo); text-decoration: underline; }
+  .logo-row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .logo-row label.filebtn {
+    flex: 1; display: flex; align-items: center; justify-content: center; min-height: 40px; border: 2px dashed var(--papel);
+    cursor: pointer; font-weight: 500; font-size: 12px; text-align: center; padding: 4px 8px;
+  }
+  .logo-row label.filebtn:focus-within { outline: 3px solid var(--amarillo); }
+  .logo-row input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .logo-row button { min-height: 40px; padding: 4px 10px; }
+  .readout { margin: 14px 0 0; padding-top: 10px; border-top: 2px solid var(--papel); line-height: 1.6; font-size: 12px; }
+  .readout b { color: var(--amarillo); font-weight: 500; }
+  .hint { font-size: 11px; margin-top: 8px; line-height: 1.5; }
+  kbd { border: 1px solid var(--papel); padding: 0 4px; font: inherit; }
+  details.fonts { border: 2px solid var(--papel); padding: 8px 10px; margin-bottom: 12px; }
+  details.fonts summary { cursor: pointer; margin: 0; min-height: 24px; display: list-item; }
+  .frow { display: block; margin: 8px 0; font-size: 12px; font-weight: 500; }
+  .frow span { display: block; margin-bottom: 3px; }
+  .frow b { color: var(--amarillo); }
+  .frow input { width: 100%; font: inherit; font-size: 11px; color: var(--papel); }
+  button.export { width: 100%; margin-top: 4px; background: var(--amarillo); color: var(--tinta); border-color: var(--amarillo); }
+  #status { min-height: 16px; color: var(--amarillo); font-size: 12px; margin-top: 8px; }
+  #showBtn { position: fixed; top: 12px; left: 12px; z-index: 9; display: none; opacity: 0; transition: opacity .2s; background: var(--amarillo); color: var(--tinta); border-color: var(--amarillo); }
+  body:hover #showBtn.on { opacity: 1; }
+  #showBtn.on { display: block; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" role="img" aria-label="Carta de ajuste de El Taller de Piyamas"></canvas></div>
+
+<button id="showBtn" type="button">Mostrar controles (H)</button>
+
+<div id="panel">
+  <div class="brandhead"><h1>Carta de ajuste</h1></div>
+  <div class="disparo">¡No batalles!</div>
+  <p class="rotulo">El Taller de Piyamas · se adapta a cualquier salida</p>
+
+  <label class="field"><span class="lbl">Resolución</span>
+    <select id="preset">
+      <option value="window">Ventana / pantalla (adaptable)</option>
+      <optgroup label="16:9">
+        <option value="1280x720">1280 × 720 · HD</option>
+        <option value="1920x1080" selected>1920 × 1080 · Full HD</option>
+        <option value="2560x1440">2560 × 1440 · QHD</option>
+        <option value="3840x2160">3840 × 2160 · 4K UHD</option>
+      </optgroup>
+      <optgroup label="Vertical / cuadrado">
+        <option value="1080x1920">1080 × 1920 · 9:16</option>
+        <option value="1080x1350">1080 × 1350 · 4:5</option>
+        <option value="1080x1080">1080 × 1080 · 1:1</option>
+      </optgroup>
+      <optgroup label="Proyección / LED">
+        <option value="1024x768">1024 × 768 · 4:3 XGA</option>
+        <option value="1400x1050">1400 × 1050 · 4:3 SXGA+</option>
+        <option value="1920x1200">1920 × 1200 · 16:10 WUXGA</option>
+        <option value="2048x1080">2048 × 1080 · DCI 2K</option>
+        <option value="2560x1080">2560 × 1080 · 21:9</option>
+        <option value="3840x1080">3840 × 1080 · 32:9 / 2 proyectores</option>
+        <option value="5760x1080">5760 × 1080 · 3 proyectores</option>
+      </optgroup>
+      <option value="custom">Personalizada…</option>
+    </select>
+  </label>
+
+  <div class="row">
+    <label><span class="lbl">Ancho (px)</span><input id="w" type="number" min="16" max="16384" step="1"></label>
+    <label><span class="lbl">Alto (px)</span><input id="h" type="number" min="16" max="16384" step="1"></label>
+  </div>
+
+  <span class="lbl">Tema</span>
+  <div class="seg" role="group" aria-label="Tema">
+    <button type="button" data-theme="noche">Noche</button>
+    <button type="button" data-theme="azul">Azul</button>
+    <button type="button" data-theme="papel">Papel</button>
+  </div>
+
+  <label class="field"><span class="lbl">Etiqueta de salida</span>
+    <input id="label" type="text" maxlength="32" placeholder="p. ej. PROYECTOR A">
+  </label>
+
+  <span class="lbl">Logo (PNG transparente)</span>
+  <div class="logo-row">
+    <label class="filebtn"><input id="logoIn" type="file" accept="image/png,image/svg+xml,image/webp"><span id="logoName">Subir logo…</span></label>
+    <button id="logoClr" type="button" aria-label="Quitar logo">Quitar</button>
+  </div>
+
+  <details class="fonts">
+    <summary class="lbl">Marca incrustada (fuentes y logo)</summary>
+    <p class="hint" id="embedNote">Carga tus fuentes una vez y exporta: el nuevo HTML las trae dentro y se ve igual en cualquier máquina.</p>
+    <label class="frow"><span>Hobo Std (.otf) <b id="fs_titulo"></b></span><input type="file" data-font="titulo" accept=".otf,.ttf,.woff,.woff2"></label>
+    <label class="frow"><span>AG Schulbuch Regular <b id="fs_textoR"></b></span><input type="file" data-font="textoR" accept=".otf,.ttf,.woff,.woff2"></label>
+    <label class="frow"><span>AG Schulbuch Medium <b id="fs_textoM"></b></span><input type="file" data-font="textoM" accept=".otf,.ttf,.woff,.woff2"></label>
+    <label class="frow"><span>Brush Script Italic <b id="fs_disparo"></b></span><input type="file" data-font="disparo" accept=".otf,.ttf,.woff,.woff2"></label>
+    <button id="exportBtn" type="button" class="export">Exportar HTML con mi marca</button>
+  </details>
+
+  <div class="checks" role="group" aria-label="Capas">
+    <label><input type="checkbox" id="o_grid" checked> Retícula</label>
+    <label><input type="checkbox" id="o_safe" checked> Safe areas</label>
+    <label><input type="checkbox" id="o_circle" checked> Círculo</label>
+    <label><input type="checkbox" id="o_bars" checked> Barras</label>
+    <label><input type="checkbox" id="o_sharp" checked> Nitidez</label>
+    <label><input type="checkbox" id="o_brand" checked> Tintas ETDP</label>
+    <label><input type="checkbox" id="o_anim"> Animación</label>
+  </div>
+
+  <div class="btns">
+    <button id="fsBtn" type="button" class="primary">Pantalla completa</button>
+    <button id="dlBtn" type="button">Descargar PNG</button>
+  </div>
+  <div id="status" aria-live="polite"></div>
+
+  <div class="readout" id="readout"></div>
+  <p class="hint"><kbd>F</kbd> pantalla completa · <kbd>H</kbd> ocultar panel · <kbd>A</kbd> animación · <kbd>T</kbd> cambiar tema.</p>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; // copia limpia para exportar
+  const cv = $('c'), ctx = cv.getContext('2d');
+
+  // ---- marca
+  const C = { tinta: '#1f1f19', papel: '#f5f0ec', azul: '#1836ff', amarillo: '#f6f524', verde: '#006a3b', oro: '#eec83d' };
+  const F_TIT = '"Hobo Std", "AG Schulbuch Two BQ", "Arial Black", sans-serif';
+  const F_TXT = '"AG Schulbuch Two BQ", "Helvetica Neue", Arial, sans-serif';
+  const F_DIS = '"Brush Script MT", "Brush Script Std", cursive';
+
+  // Cada tema combina de dos en dos, como los lockups. Retícula y diagonales: tonos planos de servicio.
+  const THEMES = {
+    noche: { bg: C.tinta, grid: '#3b3b31', center: C.papel, diag: '#55554a', safeA: C.amarillo, safeT: C.papel,
+             circleFill: C.tinta, circleStroke: C.amarillo, marks: C.papel, arrows: C.amarillo,
+             plateBg: C.amarillo, plateFg: C.tinta, labelBg: C.papel, labelFg: C.tinta, ink: C.papel, accent: C.amarillo },
+    azul:  { bg: C.azul, grid: '#3d57ff', center: C.amarillo, diag: '#5a70ff', safeA: C.amarillo, safeT: C.papel,
+             circleFill: C.tinta, circleStroke: C.amarillo, marks: C.papel, arrows: C.amarillo,
+             plateBg: C.amarillo, plateFg: C.tinta, labelBg: C.papel, labelFg: C.tinta, ink: C.amarillo, accent: C.amarillo },
+    papel: { bg: C.papel, grid: '#dcd5cf', center: C.tinta, diag: '#c7bfb8', safeA: C.azul, safeT: C.tinta,
+             circleFill: C.tinta, circleStroke: C.azul, marks: C.tinta, arrows: C.azul,
+             plateBg: C.azul, plateFg: C.amarillo, labelBg: C.tinta, labelFg: C.papel, ink: C.tinta, accent: C.azul }
+  };
+
+  const S = {
+    mode: 'fixed', W: 1920, H: 1080, label: '', theme: 'noche',
+    grid: true, safe: true, circle: true, bars: true, sharp: true, brand: true, anim: false
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem('tp_etdp') || 'null');
+    if (saved && typeof saved === 'object') Object.assign(S, saved);
+  } catch (e) {}
+  if (!THEMES[S.theme]) S.theme = 'noche';
+  const persist = () => { try { localStorage.setItem('tp_etdp', JSON.stringify(S)); } catch (e) {} };
+
+  // logo opcional
+  let logoImg = null;
+  function setLogo(src, name) {
+    const im = new Image();
+    im.onload = () => { logoImg = im; $('logoName').textContent = name || 'Logo cargado'; redraw(); };
+    im.onerror = () => { $('status').textContent = 'No se pudo leer esa imagen.'; };
+    im.src = src;
+  }
+  try {
+    const l = localStorage.getItem('tp_etdp_logo');
+    if (l) setLogo(l, localStorage.getItem('tp_etdp_logo_name') || 'Logo cargado');
+  } catch (e) {}
+
+  const gcd = (a, b) => b ? gcd(b, a % b) : a;
+  const ratioShort = (W, H) => { const g = gcd(W, H), a = W / g, b = H / g; return (a > 64 || b > 64) ? (W / H).toFixed(2) + ':1' : a + ':' + b; };
+  const ratioDec = (W, H) => (W / H).toFixed(2) + ':1';
+
+  function targetSize() {
+    if (S.mode === 'window') {
+      const dpr = window.devicePixelRatio || 1;
+      return [Math.round(window.innerWidth * dpr), Math.round(window.innerHeight * dpr)];
+    }
+    return [S.W, S.H];
+  }
+  function fitCanvas() {
+    const [W, H] = targetSize();
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const s = Math.min(window.innerWidth / W, window.innerHeight / H);
+    cv.style.width = Math.floor(W * s) + 'px';
+    cv.style.height = Math.floor(H * s) + 'px';
+    return [W, H];
+  }
+
+  const crisp = v => Math.round(v) + 0.5;
+  function line(x1, y1, x2, y2) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+  function star(x, y, r, fill) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r;
+      ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+  }
+  function fitText(txt, font, maxW, sizePx) {
+    let s = sizePx;
+    ctx.font = font.replace('{s}', s);
+    const w = ctx.measureText(txt).width;
+    if (w > maxW) { s = Math.max(6, Math.floor(s * maxW / w)); ctx.font = font.replace('{s}', s); }
+    return s;
+  }
+
+  const BARS = ['#bfbfbf', '#bfbf00', '#00bfbf', '#00bf00', '#bf00bf', '#bf0000', '#0000bf'];
+  const BARS_FULL = ['#ffffff', '#ffff00', '#00ffff', '#00ff00', '#ff00ff', '#ff0000', '#0000ff'];
+  const INKS = [['TINTA', C.tinta, C.papel], ['PAPEL', C.papel, C.tinta], ['AZUL', C.azul, C.amarillo],
+                ['AMARILLO', C.amarillo, C.tinta], ['VERDE', C.verde, C.papel], ['ORO', C.oro, C.tinta]];
+
+  let frame = 0, lastT = performance.now(), fps = 0, fpsAcc = 0, fpsN = 0;
+
+  function draw(t) {
+    const T = THEMES[S.theme];
+    const [W, H] = fitCanvas();
+    const m = Math.min(W, H);
+    const tr = Math.max(1, Math.round(m * 3 / 1080));   // token "trazo" 3px @1080
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = T.bg; ctx.fillRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2;
+
+    // retícula de cuadros, anclada a las líneas centrales
+    if (S.grid) {
+      const cell = Math.max(8, Math.round(H / 12));
+      ctx.strokeStyle = T.grid; ctx.lineWidth = 1;
+      for (let x = cx % cell; x <= W; x += cell) line(crisp(x), 0, crisp(x), H);
+      for (let y = cy % cell; y <= H; y += cell) line(0, crisp(y), W, crisp(y));
+      ctx.strokeStyle = T.center;
+      line(crisp(cx), 0, crisp(cx), H);
+      line(0, crisp(cy), W, crisp(cy));
+    }
+
+    ctx.strokeStyle = T.diag; ctx.lineWidth = tr;
+    line(0, 0, W, H); line(W, 0, 0, H);
+
+    // safe areas
+    if (S.safe) {
+      ctx.lineWidth = tr;
+      ctx.setLineDash([tr * 8, tr * 5]); ctx.strokeStyle = T.safeA;
+      ctx.strokeRect(W * 0.05, H * 0.05, W * 0.9, H * 0.9);
+      ctx.setLineDash([tr * 2, tr * 4]); ctx.strokeStyle = T.safeT;
+      ctx.strokeRect(W * 0.1, H * 0.1, W * 0.8, H * 0.8);
+      ctx.setLineDash([]);
+      ctx.font = `500 ${Math.round(m / 56)}px ${F_TXT}`;
+      ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+      ctx.fillStyle = T.safeA; ctx.fillText('ACCIÓN 90%', W * 0.05 + tr * 3, H * 0.05 + tr * 3);
+      ctx.fillStyle = T.safeT; ctx.fillText('TÍTULO 80%', W * 0.1 + tr * 3, H * 0.1 + tr * 3);
+    }
+
+    // círculos de esquina (geometría en orillas)
+    const cr = m * 0.09;
+    ctx.strokeStyle = T.marks;
+    [[cr, cr], [W - cr, cr], [cr, H - cr], [W - cr, H - cr]].forEach(([x, y]) => {
+      ctx.lineWidth = tr; ctx.beginPath(); ctx.arc(x, y, cr * 0.8, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = Math.max(1, tr / 2); line(x - cr * 0.8, y, x + cr * 0.8, y); line(x, y - cr * 0.8, x, y + cr * 0.8);
+    });
+
+    // borde de 1 px: blanco / rojo / verde (corte y overscan)
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#ffffff'; ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
+    ctx.strokeStyle = '#ff0000'; ctx.strokeRect(1.5, 1.5, W - 3, H - 3);
+    ctx.strokeStyle = '#00ff00'; ctx.strokeRect(2.5, 2.5, W - 5, H - 5);
+
+    // flechas al centro de cada orilla
+    const ah = m * 0.035;
+    ctx.fillStyle = T.arrows;
+    const tri = p => { ctx.beginPath(); ctx.moveTo(...p[0]); ctx.lineTo(...p[1]); ctx.lineTo(...p[2]); ctx.closePath(); ctx.fill(); };
+    tri([[cx, 3], [cx - ah * 0.7, 3 + ah], [cx + ah * 0.7, 3 + ah]]);
+    tri([[cx, H - 3], [cx - ah * 0.7, H - 3 - ah], [cx + ah * 0.7, H - 3 - ah]]);
+    tri([[3, cy], [3 + ah, cy - ah * 0.7], [3 + ah, cy + ah * 0.7]]);
+    tri([[W - 3, cy], [W - 3 - ah, cy - ah * 0.7], [W - 3 - ah, cy + ah * 0.7]]);
+
+    const R = m * 0.44;
+
+    // ---- costados de marca (si hay espacio fuera del círculo)
+    const landscape = W >= H;
+    const side = landscape ? (W - 2 * R) / 2 : (H - 2 * R) / 2;
+    if (side > m * 0.17) {
+      const pad = side * 0.12;
+      // zona A (izq / arriba): logo o nombre; zona B (der / abajo): rótulo + disparo
+      const zoneA = landscape ? { x: pad, y: H * 0.22, w: side - pad * 2, h: H * 0.56 }
+                              : { x: W * 0.22, y: pad, w: W * 0.56, h: side - pad * 2 };
+      const zoneB = landscape ? { x: W - side + pad, y: H * 0.22, w: side - pad * 2, h: H * 0.56 }
+                              : { x: W * 0.22, y: H - side + pad, w: W * 0.56, h: side - pad * 2 };
+      const zw = Math.min(zoneA.w, zoneA.h * 1.6);
+
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const zax = zoneA.x + zoneA.w / 2, zay = zoneA.y + zoneA.h / 2;
+      if (logoImg) {
+        const s = Math.min(zoneA.w / logoImg.width, zoneA.h * 0.8 / logoImg.height);
+        const lw = logoImg.width * s, lh = logoImg.height * s;
+        ctx.drawImage(logoImg, zax - lw / 2, zay - lh / 2, lw, lh);
+      } else {
+        const s1 = fitText('E.T.D.P.', `500 {s}px ${F_TIT}`, zw, Math.round(zw * 0.28));
+        ctx.fillStyle = T.accent; ctx.fillText('E.T.D.P.', zax, zay - s1 * 0.35);
+        const s2 = fitText('EL TALLER DE PIYAMAS', `500 {s}px ${F_TXT}`, zw, Math.round(s1 * 0.32));
+        ctx.fillStyle = T.ink; ctx.fillText('EL TALLER DE PIYAMAS', zax, zay + s1 * 0.55);
+        ctx.font = `500 ${s1}px ${F_TIT}`;
+        const hw = ctx.measureText('E.T.D.P.').width / 2 + s1 * 0.35;
+        if (hw + s1 * 0.25 < zoneA.w / 2) {
+          star(zax - hw, zay - s1 * 0.35, s1 * 0.2, T.ink);
+          star(zax + hw, zay - s1 * 0.35, s1 * 0.2, T.ink);
+        }
+      }
+
+      const zbx = zoneB.x + zoneB.w / 2, zby = zoneB.y + zoneB.h / 2;
+      const zbw = Math.min(zoneB.w, zoneB.h * 1.6);
+      const r1 = fitText('PERSONAL EN OPERACIÓN', `500 {s}px ${F_TXT}`, zbw, Math.round(zbw * 0.075));
+      ctx.fillStyle = T.ink; ctx.fillText('PERSONAL EN OPERACIÓN', zbx, zby - r1 * 2.6);
+      const r2 = fitText('Carta de ajuste', `500 {s}px ${F_TIT}`, zbw, Math.round(zbw * 0.16));
+      ctx.fillStyle = T.accent; ctx.fillText('Carta de ajuste', zbx, zby - r1 * 0.6);
+      const r3 = fitText('¡No batalles!', `italic 400 {s}px ${F_DIS}`, zbw * 0.9, Math.round(r2 * 1.1));
+      ctx.fillStyle = T.ink; ctx.fillText('¡No batalles!', zbx, zby + r2 * 0.95);
+    }
+
+    // ---- círculo central
+    if (S.circle) {
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.fillStyle = T.circleFill; ctx.fill();
+      ctx.lineWidth = tr * 2; ctx.strokeStyle = T.circleStroke; ctx.stroke();
+    }
+
+    const bw = R * 1.62, bx = cx - bw / 2;
+    ctx.save();
+    if (S.circle) { ctx.beginPath(); ctx.arc(cx, cy, R - tr, 0, Math.PI * 2); ctx.clip(); }
+
+    const rowH = R * 0.2;
+    const xA = cx - R, wA = R * 2;
+    const fs = Math.max(10, Math.round(R * 0.15));
+    const plateH = Math.round(fs * 1.9);
+    let y = cy - plateH / 2 - rowH * 2.5;
+
+    if (S.bars) {
+      const n = BARS.length, bwA = wA / n;
+      BARS_FULL.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(Math.round(xA + i * bwA), Math.round(y), Math.ceil(bwA), Math.round(rowH * 0.35)); });
+      y += rowH * 0.35;
+      BARS.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(Math.round(xA + i * bwA), Math.round(y), Math.ceil(bwA), Math.round(rowH * 0.85)); });
+      y += rowH * 0.85;
+      const steps = 11, sw = wA / steps;
+      for (let i = 0; i < steps; i++) {
+        const v = Math.round(i * 255 / (steps - 1));
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        ctx.fillRect(Math.round(xA + i * sw), Math.round(y), Math.ceil(sw), Math.round(rowH * 0.5));
+      }
+      y += rowH * 0.5;
+      const gh = rowH * 0.2;
+      [['#000', '#fff'], ['#000', '#f00'], ['#000', '#0f0'], ['#000', '#00f']].forEach(([a, b]) => {
+        const g = ctx.createLinearGradient(xA, 0, xA + wA, 0); g.addColorStop(0, a); g.addColorStop(1, b);
+        ctx.fillStyle = g; ctx.fillRect(xA, Math.round(y), wA, Math.ceil(gh)); y += gh;
+      });
+    } else { y += rowH * 2.5; }
+    y = Math.round(cy - plateH / 2);
+
+    // placa de resolución (lockup de dos tintas)
+    ctx.fillStyle = T.plateBg; ctx.fillRect(xA, Math.round(y), wA, plateH);
+    ctx.fillStyle = T.plateFg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const resTxt = `${W} × ${H}`;
+    fitText(resTxt, `500 {s}px ${F_TIT}`, bw * 0.95, fs);
+    ctx.fillText(resTxt, cx, y + plateH * 0.42);
+    const subL = ratioShort(W, H), subR = ratioDec(W, H) + (S.mode === 'window' ? '  ·  VENTANA' : '');
+    fitText(subR, `500 {s}px ${F_TXT}`, bw * 0.4, Math.round(fs * 0.3));
+    const gap = m * 0.04;
+    ctx.textAlign = 'right'; ctx.fillText(subL, cx - gap, y + plateH * 0.84);
+    ctx.textAlign = 'left'; ctx.fillText(subR, cx + gap, y + plateH * 0.84);
+    ctx.textAlign = 'center';
+    star(cx - bw * 0.47, y + plateH * 0.42, fs * 0.32, T.plateFg);
+    star(cx + bw * 0.47, y + plateH * 0.42, fs * 0.32, T.plateFg);
+    y += plateH;
+
+    // nitidez: líneas de 1–4 px y tablero de 1 px (siempre blanco/negro puro)
+    if (S.sharp) {
+      const sh = Math.round(rowH * 0.85);
+      const groups = [1, 2, 3, 4], gw = bw / (groups.length + 1);
+      ctx.fillStyle = '#000'; ctx.fillRect(Math.round(bx), Math.round(y), Math.round(bw), sh);
+      groups.forEach((p, gi) => {
+        const gx = Math.round(bx + gi * gw);
+        ctx.fillStyle = '#fff';
+        for (let x = 0; x < gw - p; x += p * 2) ctx.fillRect(gx + x, Math.round(y), p, Math.round(sh / 2));
+        for (let yy = 0; yy < sh / 2 - p; yy += p * 2) ctx.fillRect(gx, Math.round(y + sh / 2) + yy, Math.round(gw - 2), p);
+      });
+      const kx = Math.round(bx + groups.length * gw), kw = Math.max(1, Math.round(gw));
+      const img = ctx.createImageData(kw, Math.max(1, sh));
+      for (let yy = 0; yy < sh; yy++) for (let xx = 0; xx < kw; xx++) {
+        const v = ((xx + yy) & 1) ? 255 : 0, k = (yy * kw + xx) * 4;
+        img.data[k] = img.data[k + 1] = img.data[k + 2] = v; img.data[k + 3] = 255;
+      }
+      ctx.putImageData(img, kx, Math.round(y));
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.font = `500 ${Math.max(9, Math.round(fs * 0.24))}px ${F_TXT}`;
+      ctx.fillStyle = THEMES.noche.accent;
+      ['1 PX', '2 PX', '3 PX', '4 PX', 'TABLERO'].forEach((tx, i) => ctx.fillText(tx, bx + i * gw + gw / 2, y + sh + tr * 2));
+      y += sh + fs * 0.45;
+    }
+
+    // etiqueta de salida
+    if (S.label) {
+      const lf = Math.round(fs * 0.5);
+      const txt = S.label.toUpperCase();
+      fitText(txt, `500 {s}px ${F_TIT}`, bw * 0.8, lf);
+      const tw = Math.min(bw, ctx.measureText(txt).width + lf * 1.4);
+      ctx.fillStyle = T.labelBg; ctx.fillRect(cx - tw / 2, y + tr * 2, tw, lf * 1.6);
+      ctx.fillStyle = T.labelFg; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+      ctx.fillText(txt, cx, y + tr * 2 + lf * 0.82);
+    }
+    // tintas de marca: para checar que el proyector reproduzca la identidad
+    if (S.brand) {
+      if (S.label) y += Math.round(fs * 0.5) * 1.6 + tr * 6;
+      const n = INKS.length, iw = bw / n, ih = Math.round(rowH * 0.62);
+      INKS.forEach(([name, bg, fg], i) => {
+        ctx.fillStyle = bg; ctx.fillRect(Math.round(bx + i * iw), Math.round(y), Math.ceil(iw), ih);
+        ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        fitText(name, `500 {s}px ${F_TXT}`, iw * 0.8, Math.round(ih * 0.3));
+        ctx.fillText(name, bx + i * iw + iw / 2, y + ih * 0.56);
+      });
+      ctx.lineWidth = Math.max(1, Math.round(tr / 2)); ctx.strokeStyle = C.papel;
+      ctx.strokeRect(Math.round(bx) + 0.5, Math.round(y) + 0.5, Math.round(bw) - 1, ih - 1);
+    }
+    ctx.restore();
+
+    // mira central
+    ctx.strokeStyle = T.center; ctx.lineWidth = tr;
+    const ch = m * 0.025;
+    line(cx - ch, cy, cx + ch, cy); line(cx, cy - ch, cx, cy + ch);
+
+    // animación: barrido, cuadro en movimiento y contador
+    if (S.anim) {
+      const p = (t % 2000) / 2000;
+      const barW = Math.max(4, Math.round(W / 96));
+      ctx.fillStyle = C.papel;
+      ctx.fillRect(Math.round(p * (W + barW)) - barW, 0, barW, H);
+      const q = (t % 3000) / 3000, sq = Math.round(m * 0.05);
+      ctx.fillStyle = C.amarillo;
+      const sqY = landscape ? Math.round(cy + R + (H / 2 - R) / 2 - sq / 2) : Math.round(cy + R + (H / 2 - R) * 0.15);
+      ctx.fillRect(Math.round(q * (W - sq)), Math.min(H - sq - 4, sqY), sq, sq);
+      const fz = Math.round(m / 34), pad = m / 90;
+      ctx.font = `500 ${fz}px ${F_TXT}`;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      const txt = `FRAME ${String(frame).padStart(6, '0')}  ·  ${fps.toFixed(1)} FPS`;
+      const tw = ctx.measureText(txt).width;
+      const bxw = tw + pad * 2, bxh = fz + pad * 2;
+      const bx0 = Math.round(cx - bxw / 2), by0 = Math.round(H * 0.05 + tr * 4);
+      ctx.fillStyle = C.tinta; ctx.fillRect(bx0, by0, bxw, bxh);
+      ctx.fillStyle = C.amarillo; ctx.fillText(txt, bx0 + pad, by0 + bxh / 2);
+    }
+  }
+
+  // ---- loop
+  let raf = 0, dirty = true;
+  function tick(t) {
+    raf = 0;
+    if (S.anim) {
+      frame++;
+      const dt = t - lastT; lastT = t; fpsAcc += dt; fpsN++;
+      if (fpsAcc > 500) { fps = 1000 * fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }
+      draw(t); raf = requestAnimationFrame(tick);
+    } else if (dirty) { dirty = false; draw(t); }
+  }
+  function redraw() { dirty = true; if (!raf) raf = requestAnimationFrame(tick); updateUI(); }
+
+  // ---- UI
+  const preset = $('preset'), wIn = $('w'), hIn = $('h'), labelIn = $('label');
+  const checks = { grid: 'o_grid', safe: 'o_safe', circle: 'o_circle', bars: 'o_bars', sharp: 'o_sharp', brand: 'o_brand', anim: 'o_anim' };
+  const themeBtns = [...document.querySelectorAll('[data-theme]')];
+
+  function syncInputs() {
+    if (S.mode === 'window') preset.value = 'window';
+    else {
+      const key = S.W + 'x' + S.H;
+      preset.value = [...preset.options].some(o => o.value === key) ? key : 'custom';
+    }
+    const [W, H] = targetSize();
+    wIn.value = W; hIn.value = H;
+    wIn.disabled = hIn.disabled = (S.mode === 'window');
+    labelIn.value = S.label;
+    for (const k in checks) $(checks[k]).checked = !!S[k];
+    themeBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === S.theme)));
+  }
+  function updateUI() {
+    const [W, H] = targetSize();
+    if (S.mode === 'window') { wIn.value = W; hIn.value = H; }
+    $('readout').innerHTML =
+      `<b>${W} × ${H}</b> px · ${(W * H / 1e6).toFixed(2)} MP<br>Aspect ${ratioShort(W, H)} (${ratioDec(W, H)})<br>` +
+      `Ventana ${window.innerWidth}×${window.innerHeight} · DPR ${(window.devicePixelRatio || 1).toFixed(2)}`;
+  }
+
+  preset.addEventListener('change', () => {
+    const v = preset.value;
+    if (v === 'window') S.mode = 'window';
+    else if (v === 'custom') S.mode = 'fixed';
+    else { const [a, b] = v.split('x').map(Number); S.mode = 'fixed'; S.W = a; S.H = b; }
+    syncInputs(); persist(); redraw();
+  });
+  const clamp = v => Math.max(16, Math.min(16384, Math.round(+v || 0)));
+  [wIn, hIn].forEach(el => el.addEventListener('change', () => {
+    S.mode = 'fixed'; S.W = clamp(wIn.value); S.H = clamp(hIn.value);
+    syncInputs(); persist(); redraw();
+  }));
+  labelIn.addEventListener('input', () => { S.label = labelIn.value; persist(); redraw(); });
+  for (const k in checks) $(checks[k]).addEventListener('change', e => {
+    S[k] = e.target.checked; persist();
+    if (k === 'anim') { frame = 0; lastT = performance.now(); }
+    redraw();
+  });
+  function setTheme(id) { S.theme = id; syncInputs(); persist(); redraw(); }
+  themeBtns.forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
+
+  $('logoIn').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      setLogo(rd.result, f.name);
+      try { localStorage.setItem('tp_etdp_logo', rd.result); localStorage.setItem('tp_etdp_logo_name', f.name); }
+      catch (err) { $('status').textContent = 'Logo cargado (no se guardará al recargar: archivo muy pesado).'; }
+    };
+    rd.readAsDataURL(f);
+  });
+  $('logoClr').addEventListener('click', () => {
+    logoImg = null; $('logoName').textContent = 'Subir logo…'; $('logoIn').value = '';
+    try { localStorage.removeItem('tp_etdp_logo'); localStorage.removeItem('tp_etdp_logo_name'); } catch (e) {}
+    redraw();
+  });
+
+  const panel = $('panel'), showBtn = $('showBtn');
+  function togglePanel(force) {
+    const hide = force !== undefined ? force : !panel.classList.contains('hidden');
+    panel.classList.toggle('hidden', hide);
+    showBtn.classList.toggle('on', hide);
+  }
+  showBtn.addEventListener('click', () => togglePanel(false));
+
+  async function goFull() {
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+      else await document.exitFullscreen();
+    } catch (e) { $('status').textContent = 'Pantalla completa no disponible aquí: abre el artefacto en su propia pestaña.'; }
+  }
+  $('fsBtn').addEventListener('click', goFull);
+  document.addEventListener('fullscreenchange', () => { togglePanel(!!document.fullscreenElement); redraw(); });
+
+  const order = ['noche', 'azul', 'papel'];
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    const k = e.key.toLowerCase();
+    if (k === 'f') goFull();
+    else if (k === 'h') togglePanel();
+    else if (k === 'a') { S.anim = !S.anim; $('o_anim').checked = S.anim; persist(); redraw(); }
+    else if (k === 't') setTheme(order[(order.indexOf(S.theme) + 1) % order.length]);
+  });
+  window.addEventListener('resize', redraw);
+
+  // descarga directa (versión local)
+  function saveBlob(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  $('dlBtn').addEventListener('click', () => {
+    draw(performance.now());
+    const [W, H] = targetSize();
+    cv.toBlob(blob => {
+      if (!blob) { $('status').textContent = 'No se pudo generar el PNG.'; return; }
+      const slug = S.label ? '_' + S.label.replace(/[^\w-]+/g, '-').toLowerCase() : '';
+      const name = `etdp_testpattern_${W}x${H}_${S.theme}${slug}.png`;
+      saveBlob(blob, name); $('status').textContent = 'PNG guardado: ' + name;
+    }, 'image/png');
+  });
+
+  // ---- fuentes de marca: incrustadas, o cargadas desde archivo
+  const FONT_SLOTS = {
+    titulo:  { family: 'Hobo Std', weight: '500', style: 'normal', label: 'Hobo Std' },
+    textoR:  { family: 'AG Schulbuch Two BQ', weight: '400', style: 'normal', label: 'AG Schulbuch Regular' },
+    textoM:  { family: 'AG Schulbuch Two BQ', weight: '500', style: 'normal', label: 'AG Schulbuch Medium' },
+    disparo: { family: 'Brush Script MT', weight: '400', style: 'italic', label: 'Brush Script Italic' }
+  };
+  const fontData = {};
+  async function applyFont(key, dataUrl) {
+    const sl = FONT_SLOTS[key];
+    try {
+      const ff = new FontFace(sl.family, `url(${dataUrl})`, { weight: sl.weight, style: sl.style });
+      await ff.load(); document.fonts.add(ff);
+      fontData[key] = dataUrl;
+      const tag = $('fs_' + key); if (tag) tag.textContent = '✓';
+      redraw();
+    } catch (e) { $('status').textContent = 'No se pudo leer la fuente ' + sl.label + '.'; }
+  }
+  document.querySelectorAll('[data-font]').forEach(inp => inp.addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const key = inp.dataset.font, rd = new FileReader();
+    rd.onload = () => {
+      applyFont(key, rd.result);
+      try { localStorage.setItem('tp_etdp_font_' + key, rd.result); } catch (err) {}
+    };
+    rd.readAsDataURL(f);
+  }));
+
+  // incrustado al exportar: no tocar esta línea
+  const EMBED = /*EMBED*/null/*/EMBED*/;
+  if (EMBED) {
+    if (EMBED.fonts) for (const k in EMBED.fonts) if (FONT_SLOTS[k]) applyFont(k, EMBED.fonts[k]);
+    if (EMBED.logo && !logoImg) setLogo(EMBED.logo, EMBED.logoName || 'Logo incrustado');
+    $('embedNote').textContent = 'Este archivo ya trae la marca incrustada.';
+  } else {
+    for (const k in FONT_SLOTS) { try { const d = localStorage.getItem('tp_etdp_font_' + k); if (d) applyFont(k, d); } catch (e) {} }
+  }
+
+  $('exportBtn').addEventListener('click', () => {
+    let logo = null, logoName = '';
+    try { logo = localStorage.getItem('tp_etdp_logo'); logoName = localStorage.getItem('tp_etdp_logo_name') || ''; } catch (e) {}
+    if (!logo && logoImg && logoImg.src.startsWith('data:')) logo = logoImg.src;
+    const payload = JSON.stringify({ fonts: fontData, logo, logoName });
+    const re = /\/\*EMBED\*\/[\s\S]*?\/\*\/EMBED\*\//;
+    const out = SRC.replace(re, () => '/*EMBED*/' + payload + '/*/EMBED*/');
+    saveBlob(new Blob([out], { type: 'text/html' }), 'etdp_carta_de_ajuste_marca.html');
+    const n = Object.keys(fontData).length;
+    $('status').textContent = `Exportado con ${n} fuente${n === 1 ? '' : 's'}${logo ? ' y logo' : ''}.`;
+  });
+
+  syncInputs();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(redraw);
+  // las fuentes instaladas localmente se resuelven al primer uso; redibujar tras cargarlas
+  if (document.fonts && document.fonts.load) {
+    Promise.allSettled([
+      document.fonts.load(`500 40px ${F_TIT}`), document.fonts.load(`500 20px ${F_TXT}`), document.fonts.load(`italic 400 40px ${F_DIS}`)
+    ]).then(redraw);
+  }
+  redraw();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<title>Catálogo de Visuales</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: barra de filtros fija arriba (buscador + segmented control de tipo + menus), rejilla de thumbs 16:9, hoja de detalle a la derecha. Dark-first, como app de Apple. */
+:root {
+  --bg: #0d0d0f; --sup: #1a1a1d; --sup2: #242428; --linea: #2e2e33;
+  --txt: #f2f2f4; --txt2: #9a9aa2; --txt3: #6a6a72;
+  --visual: #a77bff; --fx: #ff8a3d; --escena: #3ec5ff; --ok: #34c759; --ambar: #ffb340;
+  --acento: #a77bff;
+  --f-txt: "Inter", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #f5f5f7; --sup: #ffffff; --sup2: #ececf0; --linea: #d9d9de;
+  --txt: #1c1c1e; --txt2: #5f5f66; --txt3: #8e8e93;
+  --visual: #7a45e6; --fx: #d9620f; --escena: #0a84c8; --ok: #248a3d; --ambar: #b26b00; --acento: #7a45e6;
+  color-scheme: light } }
+:root[data-theme="light"] {
+  --bg: #f5f5f7; --sup: #ffffff; --sup2: #ececf0; --linea: #d9d9de;
+  --txt: #1c1c1e; --txt2: #5f5f66; --txt3: #8e8e93;
+  --visual: #7a45e6; --fx: #d9620f; --escena: #0a84c8; --ok: #248a3d; --ambar: #b26b00; --acento: #7a45e6;
+  color-scheme: light }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--txt); font-family: var(--f-txt); font-size: 14px; line-height: 1.45 }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg) }
+.envoltura { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(18px); border-bottom: 1px solid var(--linea) }
+header .envoltura { padding-block: 14px; display: flex; flex-direction: column; gap: 12px }
+.fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em }
+.conteo { color: var(--txt2); font-size: 13px; font-variant-numeric: tabular-nums }
+.buscar { flex: 1 1 260px; min-width: 0; background: var(--sup2); border: 1px solid transparent; color: var(--txt); border-radius: 10px; padding: 9px 12px; font: inherit }
+.buscar:focus { outline: none; border-color: var(--acento) }
+.seg { display: inline-flex; background: var(--sup2); border-radius: 9px; padding: 2px; gap: 2px }
+.seg button { border: 0; background: transparent; color: var(--txt2); font: 500 13px var(--f-txt); padding: 6px 12px; border-radius: 7px; cursor: pointer }
+.seg button[aria-pressed="true"] { background: var(--sup); color: var(--txt); box-shadow: 0 1px 2px rgba(0,0,0,.25) }
+select { background: var(--sup2); color: var(--txt); border: 0; border-radius: 9px; padding: 7px 10px; font: 500 13px var(--f-txt); max-width: 100% }
+.chips { display: flex; flex-wrap: wrap; gap: 6px }
+.chip { border: 1px solid var(--linea); background: transparent; color: var(--txt2); border-radius: 999px; padding: 3px 10px; font: 500 12px var(--f-txt); cursor: pointer }
+.chip[aria-pressed="true"] { background: var(--txt); color: var(--bg); border-color: var(--txt) }
+.chip small { color: inherit; opacity: .6; margin-left: 4px; font-variant-numeric: tabular-nums }
+button:focus-visible, select:focus-visible, .tarjeta:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px }
+main .envoltura { padding-block: 20px 60px }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px }
+.tarjeta { background: none; border: 0; padding: 0; text-align: left; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 8px; min-width: 0; font: inherit }
+.th { aspect-ratio: 16/9; max-width: 100%; width: 100%; border-radius: 10px; background: var(--sup2); overflow: hidden; position: relative }
+.th img { width: 100%; height: 100%; object-fit: cover; display: block }
+.th .sin { position: absolute; inset: 0; display: grid; place-items: center; color: var(--txt3); font: 500 11px var(--f-mono); letter-spacing: .08em }
+.tarjeta:hover .th { box-shadow: 0 0 0 2px var(--linea) }
+.nom { font-weight: 600; font-size: 13px; letter-spacing: .02em; overflow-wrap: anywhere }
+.meta { display: flex; gap: 6px; align-items: center; color: var(--txt2); font-size: 12px; min-width: 0 }
+.meta span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.punto { width: 7px; height: 7px; border-radius: 50%; flex: none }
+.t-visual { background: var(--visual) } .t-fx { background: var(--fx) } .t-escena { background: var(--escena) }
+.vacio { color: var(--txt2); padding: 60px 0; text-align: center }
+/* hoja de detalle */
+.velo { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 20 }
+.hoja { position: fixed; z-index: 21; top: 0; right: 0; bottom: 0; width: min(560px, 100%); background: var(--sup); border-left: 1px solid var(--linea); overflow-y: auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 18px) max(20px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 30px) 20px; display: flex; flex-direction: column; gap: 16px }
+.hoja .th { border-radius: 12px }
+.cerrar { align-self: flex-end; border: 0; background: var(--sup2); color: var(--txt); border-radius: 999px; padding: 6px 14px; font: 500 13px var(--f-txt); cursor: pointer }
+.hoja h2 { margin: 0; font-size: 22px; letter-spacing: -0.01em; text-wrap: balance }
+.desc { color: var(--txt2); margin: 0 }
+.sec { display: flex; flex-direction: column; gap: 8px }
+.sec h3 { margin: 0; font: 600 11px var(--f-txt); letter-spacing: .1em; color: var(--txt3) }
+table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums }
+td { padding: 6px 0; border-bottom: 1px solid var(--linea); vertical-align: top }
+td.n { color: var(--txt3); width: 22px } td.r { color: var(--txt2); text-align: right; white-space: nowrap; font-family: var(--f-mono); font-size: 12px }
+.rol { color: var(--txt3); font-size: 11px; display: block }
+.mono { font-family: var(--f-mono); font-size: 12px; color: var(--txt2); overflow-wrap: anywhere }
+.cmd { background: var(--bg); border: 1px solid var(--linea); border-radius: 10px; padding: 10px 12px; font: 12px var(--f-mono); color: var(--txt); overflow-x: auto; white-space: pre; user-select: all }
+.boton { border: 0; border-radius: 10px; padding: 10px 16px; font: 600 14px var(--f-txt); cursor: pointer; background: var(--acento); color: #fff }
+.pastilla { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--txt2); background: var(--sup2); border-radius: 999px; padding: 3px 10px }
+.versiones { display: flex; flex-wrap: wrap; gap: 6px }
+@media (max-width: 520px) { .rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px } }
+@media (prefers-reduced-motion: no-preference) { .hoja { animation: entra .18s ease-out } @keyframes entra { from { transform: translateX(24px); opacity: .6 } } }
+</style>
+
+<header><div class="envoltura">
+  <div class="fila"><h1>Catálogo de Visuales</h1><span class="conteo" id="conteo">Cargando…</span></div>
+  <div class="fila">
+    <input class="buscar" id="q" type="search" placeholder="Buscar: nombre, show, shader, etiqueta…" aria-label="Buscar">
+    <div class="seg" id="tipos" role="group" aria-label="Tipo"></div>
+    <select id="show" aria-label="Show"><option value="">Todos los shows</option></select>
+    <select id="orden" aria-label="Orden"><option value="nombre">A–Z</option><option value="fecha">Más nuevo</option><option value="shows">En más shows</option></select>
+  </div>
+  <div class="chips" id="etiq" aria-label="Etiquetas"></div>
+</div></header>
+<main><div class="envoltura"><div class="rejilla" id="rejilla"></div><p class="vacio" id="vacio" hidden>Nada coincide. Quita un filtro o cambia la búsqueda.</p></div></main>
+<div class="velo" id="velo" hidden></div>
+<aside class="hoja" id="hoja" hidden aria-label="Detalle"></aside>
+
+<script>
+const TIPOS = [['', 'Todo'], ['visual', 'Visuales'], ['fx', 'FX'], ['escena', 'Escenas']];
+const TIPO_TXT = { visual: 'VISUAL', fx: 'FX', escena: 'ESCENA' };
+const ROLES = ['intensidad', 'velocidad', 'distorsión', 'color', 'firma'];
+let ITEMS = [], estado = { q: '', tipo: '', show: '', etiq: new Set(), orden: 'nombre' };
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const num = x => typeof x === 'number' ? (Math.abs(x) >= 100 ? x.toFixed(0) : +x.toFixed(4)) : esc(x ?? '');
+
+function textoBusqueda(i) {
+  const v = i.versiones[0];
+  return [i.nombre, i.id, i.descripcion, i.shows.join(' '), i.etiquetas.join(' '), v.shaders.join(' '),
+    v.sliders.map(s => s.par).join(' '), v.extras.map(s => s.par).join(' ')].join(' ').toLowerCase();
+}
+
+function pintarFiltros() {
+  $('#tipos').innerHTML = TIPOS.map(([k, t]) => {
+    const n = k ? ITEMS.filter(i => i.tipo === k).length : ITEMS.length;
+    return `<button type="button" data-t="${k}" aria-pressed="${estado.tipo === k}">${t} <small style="opacity:.55">${n}</small></button>`;
+  }).join('');
+  const cuenta = {};
+  ITEMS.filter(i => !estado.tipo || i.tipo === estado.tipo).forEach(i => i.etiquetas.forEach(e => cuenta[e] = (cuenta[e] || 0) + 1));
+  $('#etiq').innerHTML = Object.entries(cuenta).sort((a, b) => b[1] - a[1])
+    .map(([e, n]) => `<button type="button" class="chip" data-e="${esc(e)}" aria-pressed="${estado.etiq.has(e)}">${esc(e)}<small>${n}</small></button>`).join('');
+}
+
+function filtrar() {
+  const q = estado.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  let r = ITEMS.filter(i => (!estado.tipo || i.tipo === estado.tipo) && (!estado.show || i.shows.includes(estado.show))
+    && [...estado.etiq].every(e => i.etiquetas.includes(e)) && q.every(w => i._txt.includes(w)));
+  if (estado.orden === 'fecha') r.sort((a, b) => b.fecha.localeCompare(a.fecha));
+  else if (estado.orden === 'shows') r.sort((a, b) => b.shows.length - a.shows.length || a.nombre.localeCompare(b.nombre));
+  else r.sort((a, b) => a.nombre.localeCompare(b.nombre));
+  return r;
+}
+
+function pintar() {
+  const r = filtrar();
+  $('#conteo').textContent = `${r.length} de ${ITEMS.length}`;
+  $('#vacio').hidden = r.length > 0;
+  $('#rejilla').innerHTML = r.map(i => `
+    <button type="button" class="tarjeta" data-id="${esc(i.id)}">
+      <div class="th">${i.thumb ? `<img loading="lazy" alt="" src="${i.thumb}">` : `<span class="sin">${TIPO_TXT[i.tipo]} · SIN THUMB</span>`}</div>
+      <div class="nom">${esc(i.nombre)}</div>
+      <div class="meta"><span class="punto t-${i.tipo}"></span><span>${TIPO_TXT[i.tipo]}</span><span>·</span><span>${esc(i.shows.join(', '))}</span></div>
+    </button>`).join('');
+}
+
+function filaSlider(s, n) {
+  const rango = s.tipo === 'paleta' ? 'paleta' : (s.min !== undefined ? `${num(s.min)} – ${num(s.max)} · ${num(s.default)}` : '');
+  return `<tr><td class="n">${n ?? ''}</td><td>${esc(s.etiqueta || s.par)}${n ? `<span class="rol">${ROLES[n - 1]} · ${esc(s.uniform || '')}</span>` : `<span class="rol">${esc(s.uniform || '')}</span>`}</td><td class="r">${rango}</td></tr>`;
+}
+
+function abrir(id, vi = 0) {
+  const i = ITEMS.find(x => x.id === id); if (!i) return;
+  const v = i.versiones[vi];
+  const cmd = `exec(open(project.folder + '/tools/catalogo/importar.py', encoding='utf-8').read()); importar('${i.id}'${vi ? `, version=${vi}` : ''})`;
+  const h = $('#hoja');
+  h.innerHTML = `
+    <button type="button" class="cerrar" id="cerrar">Cerrar</button>
+    <div class="th">${i.thumb ? `<img alt="" src="${i.thumb}">` : `<span class="sin">SIN THUMB</span>`}</div>
+    <div class="sec"><div class="meta"><span class="punto t-${i.tipo}"></span><span>${TIPO_TXT[i.tipo]}</span>${i.plantilla ? '<span>·</span><span>ya viene en la plantilla</span>' : ''}</div>
+      <h2>${esc(i.nombre)}</h2>${v.descripcion ? `<p class="desc">${esc(v.descripcion)}</p>` : ''}
+      <div class="chips">${i.etiquetas.map(e => `<span class="pastilla">${esc(e)}</span>`).join('')}</div></div>
+    ${i.versiones.length > 1 ? `<div class="sec"><h3>VERSIONES</h3><div class="versiones seg" style="flex-wrap:wrap">${i.versiones.map((x, k) =>
+      `<button type="button" data-v="${k}" aria-pressed="${k === vi}">${esc(x.apariciones[0].show)} · ${x.fecha}</button>`).join('')}</div></div>` : ''}
+    <div class="sec"><h3>TRAER AL SHOW</h3>
+      ${v.importable ? `<div class="cmd" id="cmd">${esc(cmd)}</div><div class="fila"><button type="button" class="boton" id="copiar">Copiar comando</button><span class="conteo" id="copiado">Pégalo en el Textport del show.</span></div>`
+        : `<p class="desc">Builder de formato viejo (${esc(v.formato)}): no se monta solo. Copia el shader y adapta el builder a <span class="mono">build_visual</span>.</p>`}</div>
+    ${v.sliders.length ? `<div class="sec"><h3>SLIDERS PRINCIPALES</h3><table>${v.sliders.map((s, k) => filaSlider(s, k + 1)).join('')}</table></div>` : ''}
+    ${v.extras.length ? `<div class="sec"><h3>EXTRAS</h3><table>${v.extras.map(s => filaSlider(s)).join('')}</table></div>` : ''}
+    ${v.colores.length ? `<div class="sec"><h3>COLORES</h3><div class="mono">${esc(v.colores.join(' · '))}</div></div>` : ''}
+    <div class="sec"><h3>ARCHIVOS</h3>
+      ${v.shaders.map(s => `<div class="mono">${esc(s)}</div>`).join('') || '<div class="mono">sin shader encontrado</div>'}
+      ${v.assets.map(s => `<div class="mono">${esc(s)}</div>`).join('')}
+      <div class="conteo">${v.lineas ? v.lineas + ' líneas de GLSL · ' : ''}${v.feedback ? 'con feedback · ' : ''}${v.fuente ? 'fuente: ' + esc([].concat(v.fuente).join(', ')) : 'generativo'}</div></div>
+    <div class="sec"><h3>DÓNDE SALIÓ</h3><table>${v.apariciones.map(a => `<tr><td>${esc(a.show)}<span class="rol mono">${esc(a.builder)}</span></td><td class="r">${a.fecha}</td></tr>`).join('')}</table></div>`;
+  h.hidden = false; $('#velo').hidden = false;
+  h.querySelectorAll('[data-v]').forEach(b => b.onclick = () => abrir(id, +b.dataset.v));
+  $('#cerrar').onclick = cerrar; $('#cerrar').focus();
+  const c = $('#copiar');
+  if (c) c.onclick = () => {
+    navigator.clipboard.writeText(cmd).then(() => $('#copiado').textContent = 'Copiado. Pégalo en el Textport del show.')
+      .catch(() => { const s = getSelection(), rg = document.createRange(); rg.selectNodeContents($('#cmd')); s.removeAllRanges(); s.addRange(rg); $('#copiado').textContent = 'Seleccionado: Ctrl+C para copiar.'; });
+  };
+}
+function cerrar() { $('#hoja').hidden = true; $('#velo').hidden = true; }
+
+$('#q').oninput = e => { estado.q = e.target.value; pintar(); };
+$('#show').onchange = e => { estado.show = e.target.value; pintar(); };
+$('#orden').onchange = e => { estado.orden = e.target.value; pintar(); };
+$('#tipos').onclick = e => { const b = e.target.closest('button'); if (!b) return; estado.tipo = b.dataset.t; estado.etiq.clear(); pintarFiltros(); pintar(); };
+$('#etiq').onclick = e => { const b = e.target.closest('button'); if (!b) return; const t = b.dataset.e; estado.etiq.has(t) ? estado.etiq.delete(t) : estado.etiq.add(t); pintarFiltros(); pintar(); };
+$('#rejilla').onclick = e => { const b = e.target.closest('.tarjeta'); if (b) abrir(b.dataset.id); };
+$('#velo').onclick = cerrar;
+addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+
+fetch('datos.json').then(r => r.json()).then(d => {
+  ITEMS = d.items; ITEMS.forEach(i => i._txt = textoBusqueda(i));
+  const shows = {}; ITEMS.forEach(i => i.shows.forEach(s => shows[s] = (shows[s] || 0) + 1));
+  $('#show').innerHTML += Object.entries(shows).sort((a, b) => a[0].localeCompare(b[0])).map(([s, n]) => `<option value="${esc(s)}">${esc(s)} (${n})</option>`).join('');
+  pintarFiltros(); pintar();
+  document.title = 'Catálogo de Visuales';
+}).catch(() => { $('#conteo').textContent = 'No se pudo leer datos.json'; });
+</script>

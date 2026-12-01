@@ -31,7 +31,7 @@ TH_W, TH_H, LAB_H, PASO_X, PASO_Y = 154, 86, 16, 158, 106
 TAB_H = 26
 Y_PREV, H_PREV, W_PREV = 670, 262, 466      # a la altura del preview de SHOW
 Y_BARRA = 358
-ACTIVO = (0.18, 0.49, 0.88)                 # azul de ESCENA
+ACTIVO = (0.75, 0.35, 0.95)                 # acento de la columna VISUAL (tema Apple de setup_ui.py, 2026-11-18)
 # entrada de switch2 -> fila de table1, solo si NO coinciden (p. ej. visuales que se agregaron despues
 # y tienen su cadena de pad propia en otra fila). Vacio = fila N de table1 = entrada N de switch2.
 FILA = {}
@@ -58,7 +58,20 @@ def _ruta_thumb(dato):
     return 'assets/thumbs/v%%02d.jpg' %% dato
 
 
-def banco_set(pagina):
+def _thumb_poner(img, ruta, recargar, i):
+    # Cambiar de pestana sin trabar el show (2026-11-20): antes los 16 thumbs (JPG 1920x1080 en Google Drive)
+    # cargaban en el mismo cuadro = tiron visible. Ahora cada uno en su cuadro y solo si cambio el archivo.
+    # recargar = despues de capturar thumbs (mismo archivo, imagen nueva): de golpe, como antes.
+    if recargar:
+        img.par.file = ruta
+        img.par.reloadpulse.pulse()
+        return
+    if img.par.file.eval() == ruta:
+        return
+    run("op(%%r).par.file = %%r" %% (img.path, ruta), delayFrames=1 + i * 2)
+
+
+def banco_set(pagina, recargar=False):
     u = op('/project2/ui_perform')
     pagina = int(pagina)
     u.store('pagina_visual', pagina)
@@ -79,14 +92,14 @@ def banco_set(pagina):
         th.store('tipo', 'VISUAL')
         th.store('dato', slot[1])
         for k, ch in enumerate('rgb'):
-            getattr(th.par, 'bgcolor' + ch).expr = "%%g * (1.0 if op('/project2/switch2').par.index == %%d else 0.22)" %% (_ACTIVO[k], slot[1])
-        img = ip.op('img')
-        img.par.file = _ruta_thumb(slot[1])
-        img.par.reloadpulse.pulse()
+            getattr(th.par, 'bgcolor' + ch).expr = "%%g if op('/project2/switch2').par.index == %%d else %%g" %% (_ACTIVO[k], slot[1], (0.17, 0.17, 0.18)[k])
+            getattr(lb.par, 'fontcolor' + ch).expr = "%%g if op('/project2/switch2').par.index == %%d else %%g" %% ((0.93, 0.93, 0.95)[k], slot[1], (0.60, 0.61, 0.64)[k])
+        _thumb_poner(ip.op('img'), _ruta_thumb(slot[1]), recargar, i)
     for n in range(len(_PAGINAS)):
         b = u.op('btn_pag_%%d' %% (n + 1))
-        k = 1.0 if n == pagina else 0.3
-        b.par.bgcolorr, b.par.bgcolorg, b.par.bgcolorb = [c * k for c in _ACTIVO]
+        on = n == pagina          # segmented control: la activa con el acento y letra blanca, las demas grises
+        b.par.bgcolorr, b.par.bgcolorg, b.par.bgcolorb = _ACTIVO if on else (0.17, 0.17, 0.18)
+        b.par.fontcolorr, b.par.fontcolorg, b.par.fontcolorb = (1.0, 1.0, 1.0) if on else (0.60, 0.61, 0.64)
 
 
 _elegir_base = elegir
@@ -112,15 +125,31 @@ def actualizar_thumbs():
     return sum(1 for _ in _fuentes())
 
 
+def _guardar_chico(top, ruta):
+    # Thumbs a 480x270 (2026-11-20): la UI los ensena en cuadritos y leer 1920x1080 de Google Drive trababa el
+    # cambio de pestana. thumb_sel -> thumb_chico (Fit TOP) se crean solos en ui_perform la primera vez.
+    u = op('/project2/ui_perform')
+    s = u.op('thumb_sel') or u.create(selectTOP, 'thumb_sel')
+    c = u.op('thumb_chico') or u.create(fitTOP, 'thumb_chico')
+    if not c.inputs:
+        c.inputConnectors[0].connect(s)
+        c.par.outputresolution = 'custom'
+        c.par.resolutionw, c.par.resolutionh = 480, 270
+        s.nodeX, s.nodeY, c.nodeX, c.nodeY = -600, -900, -450, -900
+    s.par.top = top.path
+    c.cook(force=True)
+    c.save(ruta)
+
+
 def _thumbs_paso(faltan):
     for dato, top in _fuentes():
         top.cook(force=True)
         if faltan == 0:
-            top.save(project.folder + '/' + _ruta_thumb(dato))
+            _guardar_chico(top, project.folder + '/' + _ruta_thumb(dato))
     if faltan > 0:
         run("op('/project2/ui_perform/ui_lib').module._thumbs_paso(%%d)" %% (faltan - 1), delayFrames=1)
     else:
-        banco_set(op('/project2/ui_perform').fetch('pagina_visual', 0, search=False))
+        banco_set(op('/project2/ui_perform').fetch('pagina_visual', 0, search=False), recargar=True)
 ''' % (BANCOS, PAGINAS, ACTIVO)
 
 # Luces del Beatstep: la nota del visual al aire sale de table1; el mapeo entrada -> fila se inyecta
@@ -220,7 +249,8 @@ def _aplicar():
     if u.op('btn_pag_1') is None:          # VISUAL no se pagina en setup_ui: la primera pestana se crea aqui
         _texto = globals().get('texto')
         if _texto is not None:
-            _texto(u, 'btn_pag_1', X_GRID, Y_TOP - TAB_H, 100, TAB_H, '', ACTIVO, 13)
+            _texto(u, 'btn_pag_1', X_GRID, Y_TOP - TAB_H, 100, TAB_H, '', (0.17, 0.17, 0.18), 12,
+                   tinta=(0.60, 0.61, 0.64), negrita=True)
         else:
             u.create(textCOMP, 'btn_pag_1')
 
@@ -274,7 +304,9 @@ def _aplicar():
             et.par.display, et.par.enable = True, False        # etiqueta: no se toca
             for k, ch in enumerate('rgb'):
                 getattr(et.par, 'bgcolor' + ch).mode = ParMode.CONSTANT
-                getattr(et.par, 'bgcolor' + ch).val = (0.09, 0.09, 0.10)[k]
+                getattr(et.par, 'bgcolor' + ch).val = (0.07, 0.07, 0.08)[k]      # BG: la etiqueta no es boton
+                getattr(et.par, 'fontcolor' + ch).mode = ParMode.CONSTANT
+                getattr(et.par, 'fontcolor' + ch).val = (0.60, 0.61, 0.64)[k]
             et.store('tipo', '')
         for j, i in enumerate(fila):
             b = u.op('btn_pag_%d' % (i + 1)) or u.copy(u.op('btn_pag_1'), name='btn_pag_%d' % (i + 1))

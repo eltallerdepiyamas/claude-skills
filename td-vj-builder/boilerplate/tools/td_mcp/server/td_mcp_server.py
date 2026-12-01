@@ -7,18 +7,21 @@
 import base64, json, os, sys, urllib.request, urllib.error
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-TOKEN_FILE = os.path.join(AQUI, '..', '.token')
+TOKEN_COMPU = os.path.join(os.path.expanduser('~'), '.td_mcp', 'token')    # uno por computadora (setup 2026-12-01)
+TOKEN_FILE = os.path.join(AQUI, '..', '.token')                               # el viejo, por carpeta
 HOST = os.environ.get('TD_MCP_HOST', '127.0.0.1')
 MAX_IMG = 4 * 1024 * 1024
 PROTO = '2025-06-18'
 
 
 def _cfg():
-    try:
-        lineas = open(TOKEN_FILE, encoding='utf-8').read().split()
-        return lineas[0], int(os.environ.get('TD_MCP_PORT') or lineas[1])
-    except Exception:
-        raise RuntimeError('No encuentro tools/td_mcp/.token: corre setup_td_mcp.py en el Textport de TD.')
+    for f in (TOKEN_COMPU, TOKEN_FILE):
+        try:
+            lineas = open(f, encoding='utf-8').read().split('\n')
+            return lineas[0].strip(), int(os.environ.get('TD_MCP_PORT') or lineas[1])
+        except Exception:
+            continue
+    raise RuntimeError('No encuentro el token (~/.td_mcp/token): corre setup_td_mcp.py en el Textport de TD.')
 
 
 def td(cmd, args=None, timeout=120):
@@ -58,19 +61,47 @@ TOOLS = [
      S({'ruta': {'type': 'string'}, 'par': {'type': 'string'}, 'valor': {}, 'forzar': {'type': 'boolean'}}, ['ruta', 'par', 'valor'])),
     ('listar_nodos', 'Lista hijos de un COMP hasta cierta profundidad (default 1).',
      S({'ruta': {'type': 'string'}, 'profundidad': {'type': 'integer'}})),
+    # v2 (2026-12-01)
+    ('ejecutar_python', 'Corre Python directo en TD (sin crear un .py). Imprime lo que salga y, si la ultima linea es una expresion, regresa su valor. Bloqueado en solo-lectura.',
+     S({'codigo': {'type': 'string'}}, ['codigo'])),
+    ('leer_red', 'La red como diagrama de texto: cada nodo con [tipo], <- de donde le llega, -> a donde sale, {banderas}, !! error y # comentario. Para entender una cadena antes de tocarla.',
+     S({'ruta': {'type': 'string'}, 'profundidad': {'type': 'integer'}, 'filtro': {'type': 'string', 'description': 'parte del nombre o tipo'}})),
+    ('valores_chop', 'Valores de un CHOP ahora mismo (audio, MIDI, perform). Canales con muchas muestras: ahora / min / max / promedio.',
+     S({'ruta': {'type': 'string'}, 'filtro': {'type': 'string'}}, ['ruta'])),
+    ('leer_dat', 'Texto de un DAT o las filas de una tabla.',
+     S({'ruta': {'type': 'string'}, 'max_filas': {'type': 'integer'}}, ['ruta'])),
+    ('rendimiento', 'Lo que cocino en el ultimo cuadro y cuanto cuesta (ms CPU + GPU): por contenedor y los nodos mas caros.',
+     S({'ruta': {'type': 'string', 'description': 'default /'}, 'top': {'type': 'integer'}})),
+    ('buscar', 'Busca nodos por nombre / tipo / comentario, texto dentro de DATs o expresiones y binds de parametros.',
+     S({'texto': {'type': 'string'}, 'ruta': {'type': 'string'}, 'en': {'type': 'string', 'enum': ['todo', 'nombre', 'dat', 'parametro']}}, ['texto'])),
+    # v3 (2026-12-01)
+    ('textport', 'Lo ultimo que salio en el Textport de TD (prints y errores de Python, con hora) y el log de errores / avisos de los nodos (Error DAT). Para enterarse de lo que fallo solo, sin que el usuario lo copie.',
+     S({'lineas': {'type': 'integer', 'description': 'default 80'}, 'filtro': {'type': 'string'}, 'solo_errores': {'type': 'boolean'}})),
+    ('ver_red', 'Dibuja la red de un COMP como el editor de red (cajitas por tipo, cables, recuadros zona_*) y lista nodos ENCIMADOS y nodos FUERA de todo recuadro (regla de acomodo).',
+     S({'ruta': {'type': 'string', 'description': 'default /project2'}, 'ancho': {'type': 'integer', 'description': 'px, default 1800'}})),
 ]
 
 
 def call_tool(name, args):
-    res = td(name, args, timeout=600 if name == 'correr_script' else 60)
-    if name == 'correr_script':
-        txt = res['salida'] or '(sin salida)'
+    res = td(name, args, timeout=600 if name in ('correr_script', 'ejecutar_python') else 60)
+    if name == 'leer_red':
+        txt = '%s · %d nodos%s\n%s' % (res['op'], res['total'], ' (recortado)' if res['recortado'] else '', res['red'])
+        return [{'type': 'text', 'text': txt}], False
+    if name in ('correr_script', 'ejecutar_python'):
+        txt = res['salida'] or ('' if res.get('valor') is not None else '(sin salida)')
+        if res.get('valor') is not None:
+            txt += ('\n' if txt else '') + '=> ' + res['valor']
         if not res['ok']:
             txt += '\n--- ERROR ---\n' + res['error']
         txt += '\n[%s, %ss]' % (res['ruta'], res['segundos'])
         return [{'type': 'text', 'text': txt}], not res['ok']
+    if name == 'textport':
+        txt = 'TEXTPORT%s\n%s\n\nERRORES Y AVISOS DE NODOS (distintos: %d · cuadro actual %s)\n%s' % (
+            '' if res['espejo_activo'] else ' (espejo apagado: correr setup_td_mcp.py)', res['textport'],
+            len(res['errores_de_nodos']), res.get('cuadro_actual', '?'), '\n'.join(res['errores_de_nodos']) or '(ninguno)')
+        return [{'type': 'text', 'text': txt}], False
     content = [{'type': 'text', 'text': json.dumps(res, ensure_ascii=False, indent=1)}]
-    if name == 'ver_salida':
+    if name in ('ver_salida', 'ver_red'):
         nota = None
         for cand in [res.get('ruta'), res.get('preview')]:
             if not cand:
@@ -97,7 +128,7 @@ def handle(msg):
         return None  # notificacion
     if m == 'initialize':
         r = {'protocolVersion': (msg.get('params') or {}).get('protocolVersion', PROTO),
-             'capabilities': {'tools': {}}, 'serverInfo': {'name': 'touchdesigner', 'version': '1.0'}}
+             'capabilities': {'tools': {}}, 'serverInfo': {'name': 'touchdesigner', 'version': '3.0'}}
     elif m == 'ping':
         r = {}
     elif m == 'tools/list':
@@ -130,7 +161,11 @@ def main():
 
 
 if __name__ == '__main__':
-    if len(sys.argv) > 1 and sys.argv[1] == 'probar':   # python td_mcp_server.py probar
-        print(json.dumps(td('estado'), indent=1))
+    if len(sys.argv) > 1 and sys.argv[1] == 'probar':   # python td_mcp_server.py probar [comando '{"args": ...}']
+        sys.stdout.reconfigure(encoding='utf-8')
+        cmd = sys.argv[2] if len(sys.argv) > 2 else 'estado'
+        args = json.loads(sys.argv[3]) if len(sys.argv) > 3 else {}
+        for c in call_tool(cmd, args)[0]:
+            print(c['text'] if c['type'] == 'text' else '[imagen]')
     else:
         main()

@@ -1,0 +1,11 @@
+{
+  "nombre": "show_titulos",
+  "version": "1.0",
+  "origen": "Little Jesus · Teatro Metropolitan (2026-11-13)",
+  "familia": "show",
+  "descripcion": "TITULOS y CREDITOS encima de la salida (antes del Master: BLACKOUT tambien los apaga). Preparar y luego AL AIRE; cancion actual (con show_setlist), texto libre, lista de control/titulos.txt y creditos por cartas o roll. Pagina Titulos del hub, boton TITULOS y panel en la UI.",
+  "requiere": [],
+  "detecta": "/project2/show/titulos",
+  "ui": "ui.py",
+  "opcional": ["show_setlist"]
+}

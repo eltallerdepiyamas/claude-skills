@@ -1,0 +1,11 @@
+# TITULOS del show — una linea = un titulo. Se eligen en la UI (boton TITULOS) o en la pestaña
+# Titulos del hub; elegir solo lo PREPARA (se ve en el preview): sale hasta tocar AL AIRE.
+#
+#   RENGLON GRANDE | renglon chico        (el " | " y el renglon chico son opcionales)
+#
+# Lineas vacias y las que empiezan con # no cuentan. Al guardar se recarga solo.
+# Las canciones no van aqui: "CANCION ACTUAL" toma el nombre del setlist (modulo show_setlist).
+# La UI muestra los primeros 12; del 13 en adelante se eligen en el menu "Titulo preparado" del hub.
+
+Invitado especial | en vivo
+Gracias | buenas noches

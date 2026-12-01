@@ -131,6 +131,17 @@ def pars(c, k):
         p = getattr(b.par, 'Tamano', None) if b is not None else None
         if p is not None:
             out.append(('ajuste', 'AJUSTE DE ESTE VISUAL', p))
+    # v1.6: los parametros del visual (pagina Visual / Layout): slots 1-5 y extras
+    b = base_de(k)
+    pg = next((x for x in b.customPages if x.name in ('Visual', 'Layout')), None) if b is not None else None
+    for p in (pg.pars if pg else []):
+        if not (p.isFloat or p.isInt) or p.isToggle or p.isMenu or p.mode != ParMode.CONSTANT:
+            continue
+        if p.style in ('RGB', 'RGBA', 'Pulse', 'Momentary') or p.name in ('Tono', 'Tamano', 'Bypass'):
+            continue
+        lo, hi = rango(p)
+        if hi > lo:
+            out.append(('p_' + p.name, p.label.upper(), p))
     return out
 
 
@@ -139,7 +150,8 @@ def estado():
     sl = []
     for i, t, p in pars(c, k):
         lo, hi = rango(p)
-        sl.append({'id': i, 'titulo': t, 'v': round(float(p.eval()), 4), 'min': lo, 'max': hi, 'pct': True})
+        sl.append({'id': i, 'titulo': t, 'v': round(float(p.eval()), 4), 'min': lo, 'max': hi,
+                   'pct': not i.startswith('p_') or (lo == 0 and hi == 1)})
     p = pil()
     return {'canales': canales(), 'canal_sel': canal_sel(), 'pads': pads_canal(),
             'k': k, 'canal': ('CH%d %s · %d' % (c[0], grupos().get(c[0], ''), c[1])) if c and c[0] else '',
@@ -154,6 +166,7 @@ def estado():
             'hay_patron': getattr(S.par, 'Patronprueba', None) is not None,
             'pausa': pausa_k() is not None,
             'negro': bool(getattr(S.par, 'Master', None) is not None and S.par.Master.eval() < 0.5),
+            'master': round(float(S.par.Master.eval()), 3) if getattr(S.par, 'Master', None) is not None else None,
             'hay_blackout': op('/project2/ui_perform/ui_lib') is not None,
             'hay_pausa': R.op('pausa_sw') is not None,
             'slices': slices_info(),
@@ -243,7 +256,7 @@ def piloto_pars():
 # ---- EFECTOS Y MASCARA (led_slices + ledfx_* + auto_capa): una sub-pagina por pagina de /project1/slices
 EFECTOS_PAGS = (('Efectos', 'QUE SALE Y MASCARA'), ('Capa', 'CAPA AUTOMATICA'), ('Chaser', 'CHASER'),
                 ('Barrido', 'BARRIDO'), ('EQ', 'EQ DE BOCINAS'), ('Onda', 'ONDA DE KICK'), ('Cascada', 'CASCADA'),
-                ('Giro', 'GIRO'), ('Respira', 'RESPIRACION'))
+                ('Giro', 'GIRO'), ('Respira', 'RESPIRACION'), ('Aro', 'ARO (AROS QUE GIRAN)'))
 
 
 def efectos_pars():
@@ -373,6 +386,7 @@ def audio_info():
             'gain': round(float(g.eval()), 3) if g is not None else None,
             'gain_max': max(4.0, g.normMax) if g is not None else 4.0,
             'autonivel': bool(a.eval()) if a is not None else None,
+            'piso': round(float(S.par.Pisoaudio.eval()), 3) if getattr(S.par, 'Pisoaudio', None) is not None else None,
             'auto': auto_info()}
 
 
@@ -424,6 +438,8 @@ def audio_poner(q):
         g.val = min(max(float(q['gain']), 0.0), max(4.0, g.normMax))
     if 'autonivel' in q and getattr(S.par, 'Autonivel', None) is not None:
         S.par.Autonivel = str(q['autonivel']) == '1'
+    if 'piso' in q and getattr(S.par, 'Pisoaudio', None) is not None:     # piso de audio (setup_audio_global)
+        S.par.Pisoaudio = min(max(float(q['piso']), 0.0), 0.6)
     if getattr(S.par, 'Audioauto', None) is not None:          # modulo audio_auto
         if 'auto' in q:
             S.par.Audioauto = str(q['auto']) == '1'
@@ -552,6 +568,9 @@ def onHTTPRequest(webServerDAT, request, response):
                 S.par.Patronprueba = str(q.get('on', '0')) == '1'
         elif uri == '/guardar':
             guardar()
+        elif uri == '/master':                           # v1.5: slider MASTER (show.Master, 0 = negro)
+            if getattr(S.par, 'Master', None) is not None:
+                S.par.Master = min(max(float(q.get('v', 1)), 0.0), 1.0)
         elif uri == '/audio':
             audio_poner(q)
         elif uri == '/prueba':

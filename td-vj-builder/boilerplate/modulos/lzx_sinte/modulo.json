@@ -1,0 +1,11 @@
+{
+  "nombre": "lzx_sinte",
+  "version": "1.0",
+  "origen": "BOILERPLATE_TD (2026-12-01, UI_LAB)",
+  "familia": "lzx",
+  "descripcion": "SINTE: instrumento de sintesis de video estilo LZX / Mainbow en una base de visuales (4 generadores, mezcla, key, color de la paleta, feedback). MIDI Mix completo con mapa fijo y toma suave mientras esta al aire, presets de fabrica y del show, aleatorio, mapa visual del MIDI Mix.",
+  "requiere": [],
+  "detecta": "/project2/base*/sinte_ctl",
+  "ui": null,
+  "opcional": []
+}

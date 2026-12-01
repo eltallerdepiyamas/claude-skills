@@ -18,7 +18,7 @@ KEEP = ['select2', 'select47', 'color_final_info', 'color_final_pixel', 'color_f
 AUDIO = ['Little_Jesus___La_Magia', 'audio_vivo', 'audio_fuente', 'audio_gain', 'switch6', 'audioAnalysis', 'null4', 'audiodevout1']
 CADENA = ['select2', 'feedback_HSV1', None, 'V2_COLOR', 'curcuitBending1', 'color_final', 'ndiout1']   # cables finales
 
-kids = {o.name: o for o in P1.children if not (o.OPType == 'annotateCOMP')}
+kids = {o.name: o for o in P1.children if not (o.type == 'annotate')}
 grupo = {}
 for n, o in kids.items():
     if n in KEEP:

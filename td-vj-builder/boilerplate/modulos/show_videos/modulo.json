@@ -1,0 +1,11 @@
+{
+  "nombre": "show_videos",
+  "version": "1.0",
+  "origen": "ACHAL · Flow Fest 2026 (2026-11-25)",
+  "familia": "show",
+  "descripcion": "VIDEOS del artista como visual: soltar archivos en VIDEOS_ARTISTA, CONVERTIR (ffmpeg a HAP 1920x1080 en segundo plano) y clic en el thumb = al aire. Empieza en (min), audio (Golpe, Empuje, Pulsocolor, Calor, Ritmo), Tinte a la paleta. Pestana VIDEOS en SHOW. Base en proyecto.json -> videos.base; HAP en proyecto.json -> videos_hap (disco local).",
+  "requiere": [],
+  "detecta": ["/project2/base1/videos_lib", "/project2/base2/videos_lib", "/project2/base3/videos_lib", "/project2/base4/videos_lib", "/project2/base5/videos_lib", "/project2/base6/videos_lib", "/project2/base7/videos_lib", "/project2/base8/videos_lib", "/project2/base9/videos_lib", "/project2/base10/videos_lib", "/project2/base11/videos_lib", "/project2/base12/videos_lib", "/project2/base13/videos_lib", "/project2/base14/videos_lib", "/project2/base15/videos_lib", "/project2/base16/videos_lib"],
+  "ui": "ui.py",
+  "opcional": []
+}

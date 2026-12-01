@@ -1,0 +1,17 @@
+{
+  "nombre": "slices_acabado",
+  "version": "1.0",
+  "origen": "Casa Bacardi x Corona Capital (2026-11-21)",
+  "familia": "ledfx",
+  "descripcion": "Acabado de la salida por slices: logo sobre el solido, fundido de todos los efectos, intensidad global de efectos, blanco de efectos al 70 % y techo de blancos al final. Va al final (despues de led_slices, ledfx_* y auto_capa).",
+  "requiere": [
+    "led_slices",
+    "auto_capa",
+    "ledfx_aro"
+  ],
+  "detecta": [
+    "/project1/slices/techo_blancos"
+  ],
+  "ui": null,
+  "opcional": []
+}

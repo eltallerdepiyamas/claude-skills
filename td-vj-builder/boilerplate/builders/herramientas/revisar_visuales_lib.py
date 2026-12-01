@@ -14,7 +14,7 @@ def bancos():
     src = open(project.folder + '/builders/herramientas/ui_bancos.py', encoding='utf-8').read()
     for n in ast.parse(src).body:
         if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'BANCOS':
-            return ast.literal_eval(n.value)
+            return eval(compile(ast.Expression(n.value), 'ui_bancos', 'eval'), {'__builtins__': {}})
     return {}
 
 

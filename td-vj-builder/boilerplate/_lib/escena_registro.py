@@ -11,7 +11,8 @@ la entrada 0 del COMP es el indice CHOP). blend_switch.Numinputs = cantidad de e
     retirar([...])                     # manda layouts al respaldo y los saca del menu
 
 Familias: MULTIVIEW (varias camaras) y SINGLE CAM (una sola: layout_core lo marca con tdvj_fam_*).
-En el menu van primero los multiview y luego los single cam.
+En el menu van primero los SINGLE CAM y luego los multiview (2026-12-01, regla del usuario: 9-1 = CAMARA UNICA,
+9-2 = MULTIVIEW).
 
 Idempotente: correrlo de nuevo no duplica nada. La opcion activa se conserva por nombre.
 Las etiquetas del menu son el nombre limpio ('layout_rs_late_show' -> 'Late Show'): el Stream Deck
@@ -26,7 +27,7 @@ except ImportError:
 import tdvj_core as core
 
 PREFIXES = ('layout_mv_', 'layout_sc_', 'layout_sp_', 'layout_rs_', 'layout_')
-FAMILIAS = ('multiview', 'splitscreen', 'singlecam')      # orden en el menu: multiview, split screen, single shot
+FAMILIAS = ('singlecam', 'splitscreen', 'multiview')      # orden en el menu: single cam (9-1), split screen, multiview
 
 
 def familia(comp):
@@ -154,7 +155,7 @@ def sincronizar(orden=None, drop_missing=True):
     else:
         names = [n for n in menu if n in existing] if drop_missing else menu
     names += [n for n in existing if n not in names]      # layouts nuevos al final
-    # por familia: multiview primero, single cam despues (dentro de cada una se respeta el orden)
+    # por familia: single cam primero, multiview despues (dentro de cada una se respeta el orden)
     fam = {n: familia(scene.op(n)) if scene.op(n) is not None else 'multiview' for n in names}
     names.sort(key=lambda n: FAMILIAS.index(fam[n]) if fam[n] in FAMILIAS else 0)
     gone = [n for n in menu if n not in names]

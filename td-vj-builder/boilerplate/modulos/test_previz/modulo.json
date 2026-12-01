@@ -1,0 +1,11 @@
+{
+  "nombre": "test_previz",
+  "version": "1.3",
+  "origen": "BOILERPLATE_TD (2026-12-01), idea del previz de Corona x Future x Ultra (2026-10)",
+  "familia": "test",
+  "descripcion": "PREVIZ: el show en un escenario 3D para que el cliente apruebe; CARGAR PLANOS arma la escena con los planos del proyecto (modelo 3D, XML de Resolume, escena.json desde PDF). Ventana, video, fotos por vista, foto y reel de cada visual en previz/. Paginas Previz · Escenario · Camara de /project1/previz.",
+  "requiere": [],
+  "detecta": "/project1/previz",
+  "ui": null,
+  "opcional": []
+}

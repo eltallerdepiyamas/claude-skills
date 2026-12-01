@@ -1,0 +1,9 @@
+# SETLIST del show — una cancion por linea, en orden. Se edita desde TD: hub -> Setlist -> "Editar setlist"
+# (al guardar se recarga solo). Lineas vacias y las que empiezan con # no cuentan.
+# Opcional: despues del nombre, " | " y un bloque (cualquier palabra). Cada bloque distinto toma un color
+# en la UI, en el orden en que aparece. Ejemplo:   Cancion de apertura | intro
+
+Primera cancion | apertura
+Segunda cancion | apertura
+Tercera cancion
+Encore | cierre

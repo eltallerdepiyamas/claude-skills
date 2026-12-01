@@ -5,6 +5,8 @@
 #                un track suave y uno fuerte empujan igual, sin mover el Gain. OFF = nivel crudo (como antes).
 #   · Reaccion   cuánto empuja el audio a TODO (0 = nada · 1 = normal · 2 = el doble).
 #   · Suavizado  qué tan nervioso responde todo (0 = crudo · 1 = lento, sube rápido y baja despacio).
+#   · Piso       (2026-11-20) lo minimo que valen low / mid / high: con poco audio los visuales no se apagan.
+#                x -> Piso + (1 - Piso) * x  (0 = como antes; con audio fuerte reacciona igual).
 # La pestaña Audio de cada escena (target, bandas, Mult, Smooth) queda igual: es el ajuste fino por escena.
 #
 # Red (en /project2/audio, tag tdvj_audglob), insertada justo antes de master_audio:
@@ -37,12 +39,17 @@ def pone(o, **vals):
 def hub_pars():
     pg = next((g for g in HUB.customPages if g.name == 'Audio'), None) or HUB.appendCustomPage('Audio')
     if getattr(HUB.par, 'Sepreaccion', None) is None:
-        pg.appendHeader('Sepreaccion', label='Reaccion global (en vivo)')
+        pg.appendHeader('Sepreaccion', label='REACCION GLOBAL (EN VIVO)')
+    HUB.par.Sepreaccion.label = 'REACCION GLOBAL (EN VIVO)'      # titulos de seccion en MAYUSCULAS (regla de la UI)
+    for _n, _t in (('Sepnivel', 'NIVEL'), ('Sepfuente', 'FUENTE'), ('Sepvista', 'VISTA')):   # los de ordenar_hub.py
+        if getattr(HUB.par, _n, None) is not None:
+            getattr(HUB.par, _n).label = _t
     if getattr(HUB.par, 'Autonivel', None) is None:
         p = pg.appendToggle('Autonivel', label='Autonivel')[0]
         p.val = False
     HUB.par.Autonivel.default = False
-    for name, label, lo, hi, dflt in (('Reaccion', 'Reaccion', 0.0, 2.0, 1.0), ('Suavizado', 'Suavizado', 0.0, 1.0, 0.0)):
+    for name, label, lo, hi, dflt in (('Reaccion', 'Reaccion', 0.0, 2.0, 1.0), ('Suavizado', 'Suavizado', 0.0, 1.0, 0.0),
+                                      ('Pisoaudio', 'Piso (minimo con poco audio)', 0.0, 0.6, 0.0)):
         p = getattr(HUB.par, name, None)
         if p is None:
             p = pg.appendFloat(name, label=label)[0]
@@ -109,7 +116,11 @@ def run():
     pone(suave, lagunit='seconds')
     suave.par.lag1.expr = '0.12 * %sSuavizado' % h
     suave.par.lag2.expr = '0.60 * %sSuavizado' % h
-    out = new(replaceCHOP, 'audglob_out', 1440, 0, crudo, suave)
+    pisov = new(mathCHOP, 'audglob_pisovis', 1350, -110, suave)
+    pisov.par.gain.expr = '1 - %sPisoaudio' % h
+    pisov.par.postoff.expr = h + 'Pisoaudio'
+    pisov.comment = 'Piso: con poco audio low/mid/high no bajan de Pisoaudio (visuales nunca a oscuras)'
+    out = new(replaceCHOP, 'audglob_out', 1440, 0, crudo, pisov)
     out.comment = 'low / mid / high con Autonivel · Reaccion · Suavizado del hub · setup_audio_global.py'
     faltan = [b for b in BANDAS.split() if out[b] is None] + [c.name for c in crudo.chans() if out[c.name] is None]
     if out.numChans != crudo.numChans or faltan:

@@ -1,6 +1,6 @@
 # acomodar_project1_fx.py — /project1 = FX globales: una fila de izquierda a derecha + rampas abajo. Solo mueve.
 P1 = op('/project1')
-for a in [o for o in P1.children if o.OPType == 'annotateCOMP']:
+for a in [o for o in P1.children if o.type == 'annotate']:
     a.destroy()
 print('V2_COLOR inputs:', [i.name for i in P1.op('V2_COLOR').inputs])
 fila = ['select47', 'select2', 'feedback_HSV1', 'null42', 'lookup2', 'V2_COLOR', 'curcuitBending1', 'color_final', 'ndiout1']

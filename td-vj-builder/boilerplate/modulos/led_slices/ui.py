@@ -12,7 +12,15 @@ SHOW_RGB = (0.25, 0.78, 0.85)
 LIB = '''# slices_ui_lib — pestana SLICES y chip SALIDA TD (lo escribe modulos/led_slices/ui.py; no editar aqui)
 def slices_on():
     p = parent().op('par_show_slices')
-    return p is not None and bool(p.par.display.eval())
+    if p is not None and bool(p.par.display.eval()):
+        return True
+    # AJUSTES > SALIDA en modo SLICES (2026-12-01): el preview ensena lo que sale por slices, no la pantalla
+    s = parent().op('uimod_salida')
+    try:
+        return s is not None and s.module.modo() == 'slices' and \
+            parent().fetch('tab_show', '', search=False) == 'led'
+    except Exception:
+        return False
 
 
 def top():
@@ -37,16 +45,17 @@ def _estado():
     s = op('/project1/slices/slices_ventana')
     l = op('/project1/led/led_ventana')
     es = s.module.estado() if s is not None else ('SLICES · ?', 0)
-    el = l.module.estado() if l is not None else ('LED · APAGADA', 0)
+    el = l.module.estado() if l is not None else ('SALIDA · APAGADA', 0)
     if es[1] > 0:
         return es, 'slices'
     if el[1] > 0:
         return el, 'led'
-    return ('TD · APAGADA', 0), 'slices'
+    return ('SALIDA · APAGADA', 0), 'led'
 
 
 def chip_txt():
-    return _estado()[0][0].replace('SLICES · ', 'TD · ').replace('LED · ', 'TD LED · ')     # corto: cabe en la pastilla
+    # la pastilla se llama SALIDA siempre (nombres claros, 2026-12-01; antes "TD · APAGADA"): el modo lo dice AJUSTES > SALIDA
+    return _estado()[0][0].replace('SLICES · ', 'SALIDA · ').replace('LED · ', 'SALIDA · ')
 
 
 TINTA = ((0.60, 0.61, 0.64), (0.19, 0.82, 0.35), (1.0, 0.62, 0.04), (1.0, 0.27, 0.23))

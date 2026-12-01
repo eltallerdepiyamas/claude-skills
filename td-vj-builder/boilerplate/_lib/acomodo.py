@@ -77,9 +77,9 @@ def interior(comp, caja=True):
     """Acomoda el interior de comp. Devuelve cuantos nodos movio."""
     if comp is None or not hasattr(comp, 'children'):
         return 0
-    for a in [o for o in comp.children if o.OPType == 'annotateCOMP' and o.name.startswith('zona_')]:
+    for a in [o for o in comp.children if o.type == 'annotate' and o.name.startswith('zona_')]:
         a.destroy()
-    kids = [o for o in comp.children if o.OPType != 'annotateCOMP']
+    kids = [o for o in comp.children if o.type != 'annotate']
     y, n = 0, 0
     for t in range(len(TIPOS) + 1):
         ops = [o for o in kids if tipo(o) == t]

@@ -65,7 +65,7 @@ out vec4 fragColor;
 void main() {
     vec2 uv = vUV.st;
     vec4 src = texture(sTD2DInputs[0], uv);
-    if (uGlow.x < 0.5) { fragColor = TDOutputSwizzle(vec4(src.rgb, 1.0)); return; }
+    if (uGlow.x < 0.001) { fragColor = TDOutputSwizzle(vec4(src.rgb, 1.0)); return; }
     float COLS = max(uGrid.x, 1.0);
     float ROWS = max(uGrid.y, 1.0);
 
@@ -117,7 +117,7 @@ void main() {
 
     vec3 tinta = uTinta.rgb;
     vec3 g = tinta * halo * 0.40 * pulse + tinta * trail * 0.50 + min(tinta * 1.8, vec3(1.0)) * core * 1.40;
-    fragColor = TDOutputSwizzle(vec4(src.rgb + g * uGlow.w * uRitmo.z, 1.0));
+    fragColor = TDOutputSwizzle(vec4(src.rgb + g * uGlow.w * uRitmo.z * clamp(uGlow.x, 0.0, 1.0), 1.0));   // fundido
 }
 '''
 
@@ -238,7 +238,7 @@ else:
     g.par.format = 'rgba16float'
     g.seq.vec.numBlocks = 5
     g.par.vec0name = 'uGlow'
-    g.par.vec0valuex.expr = 'int(parent().par.Barridoon.eval())'
+    g.par.vec0valuex.expr = "op('fade_lib').module.v('Barridoon') if op('fade_lib') is not None else int(parent().par.Barridoon.eval())"
     g.par.vec0valuey.expr = 'parent().par.Barridoforma.menuIndex'
     g.par.vec0valuez.expr = 'parent().par.Barridovel'
     g.par.vec0valuew.expr = 'parent().par.Barridoint'
