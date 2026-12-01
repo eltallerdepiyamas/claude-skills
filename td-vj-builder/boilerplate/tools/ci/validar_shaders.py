@@ -35,6 +35,13 @@ uvec4 TDOutputSwizzle(uvec4 c) { return c; }
 '''
 
 
+def rel(ruta):
+    try:
+        return os.path.relpath(ruta, RAIZ).replace(os.sep, '/')
+    except ValueError:                       # otro disco (p. ej. un archivo de prueba en C: con la plantilla en H:)
+        return ruta.replace(os.sep, '/')
+
+
 def shaders(args):
     if args:
         return [os.path.abspath(a) for a in args]
@@ -55,33 +62,39 @@ def validar(ruta, exe):
         p = subprocess.run([exe, '-S', 'frag', tmp], capture_output=True, text=True)
     finally:
         os.remove(tmp)
-    salida = (p.stdout + p.stderr).replace(tmp, os.path.relpath(ruta, RAIZ))
+    salida = (p.stdout + p.stderr).replace(tmp, rel(ruta))
     errores = [l for l in salida.splitlines() if l.startswith('ERROR:')
                and 'compilation terminated' not in l and 'compilation errors' not in l]   # sin el renglon resumen
     return p.returncode == 0, errores
 
 
 def main():
-    exe = shutil.which('glslangValidator')
+    try:
+        sys.stdout.reconfigure(encoding='utf-8')
+    except Exception:
+        pass
+    # GitHub (Ubuntu): glslangValidator · Windows: ~/tools/glslang/bin/glslang.exe (release oficial de KhronosGroup)
+    exe = (shutil.which('glslangValidator') or shutil.which('glslang')
+           or next((p for p in (os.path.expanduser('~/tools/glslang/bin/glslang.exe'),) if os.path.exists(p)), None))
     if exe is None:
-        print('No encuentro glslangValidator (Ubuntu: sudo apt-get install glslang-tools).')
+        print('No encuentro glslang (Ubuntu: sudo apt-get install glslang-tools; Windows: ~/tools/glslang/bin).')
         return 2
     lista = shaders(sys.argv[1:])
     malos = 0
     for s in lista:
         ok, errores = validar(s, exe)
-        rel = os.path.relpath(s, RAIZ).replace(os.sep, '/')
+        nombre = rel(s)
         if ok:
-            print('[ok] ' + rel)
+            print('[ok] ' + nombre)
             continue
         malos += 1
-        print('[X]  ' + rel)
+        print('[X]  ' + nombre)
         for e in errores[:12]:
             m = re.match(r'ERROR: 0:(\d+): (.*)', e)
             linea, msg = (m.group(1), m.group(2)) if m else ('?', e)
             print('       linea %s: %s' % (linea, msg))
             if os.environ.get('GITHUB_ACTIONS'):       # anotacion en el archivo y la linea, en GitHub
-                print('::error file=%s,line=%s::%s' % (rel, linea if linea != '?' else 1, msg))
+                print('::error file=%s,line=%s::%s' % (nombre, linea if linea != '?' else 1, msg))
     print('\n%d shaders · %d con error' % (len(lista), malos))
     return 1 if malos else 0
 
