@@ -9,5 +9,6 @@
   "ui": null,
   "opcional": [
     "ia_profundidad"
-  ]
+  ],
+  "licencia": "GPL-3.0 (modelo Robust Video Matting, PeterL1n/RobustVideoMatting; el modelo NO va en el repo, vive en _recursos_td). Shows: si. Plantilla vendida: no incluirlo."
 }

@@ -3,7 +3,7 @@
 Plantilla para shows. **No trabajar aqui:** copiar la carpeta para cada show.
 
 ## Show nuevo
-1. Copiar la carpeta, borrar `ES_BOILERPLATE` y renombrar el `.toe`.
+1. Copiar la carpeta, borrar `ES_BOILERPLATE` y renombrar el `.toe`. Desde la plantilla: `python control/marcar_show.py "<carpeta del show>"` (anota en el show con que version salio y la etiqueta en git: `show/<nombre>-<aaaa-mm>`).
 2. Llenar `proyecto.json` y correr `armar.py` (Textport o MCP). Corre **un paso por cuadro** (todo en un cuadro tumbaba a TD con varios modulos, 2026-11-30 en UI_LAB): regresa al instante y sigue solo; guarda antes de los modulos y al final; avance en `control/armar_log.txt` (si TD truena, la ultima `-> ` dice el paso). No tocar TD hasta `==== listo`.
 3. Visual: `builders/visuales/setup_baseN_*.py`. FX: `builders/efectos/`. Escena: `builders/layouts/`.
 4. Correr `builders/build_all.py`; al final corre `setup_ui.py` y regenera los thumbs.
