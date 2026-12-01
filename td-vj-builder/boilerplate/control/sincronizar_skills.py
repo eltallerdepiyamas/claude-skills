@@ -45,6 +45,10 @@ def sh(args, cwd=None, ok=True):
 
 
 def main():
+    try:
+        sys.stdout.reconfigure(encoding='utf-8')         # la consola de Windows pintaba "·" como "?"
+    except Exception:
+        pass
     probar, mezclar = '--probar' in sys.argv, '--merge' in sys.argv
     version = sh(['git', 'rev-parse', '--short', 'HEAD'], cwd=RAIZ)
     if sh(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=RAIZ):
