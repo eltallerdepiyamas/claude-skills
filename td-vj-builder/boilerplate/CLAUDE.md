@@ -5,7 +5,7 @@ Plantilla para shows. **No trabajar aqui:** copiar la carpeta para cada show.
 ## Show nuevo
 1. Copiar la carpeta, borrar `ES_BOILERPLATE` y renombrar el `.toe`. Desde la plantilla: `python control/marcar_show.py "<carpeta del show>"` (anota en el show con que version salio y la etiqueta en git: `show/<nombre>-<aaaa-mm>`).
 2. Llenar `proyecto.json` y correr `armar.py` (Textport o MCP). Corre **un paso por cuadro** (todo en un cuadro tumbaba a TD con varios modulos, 2026-11-30 en UI_LAB): regresa al instante y sigue solo; guarda antes de los modulos y al final; avance en `control/armar_log.txt` (si TD truena, la ultima `-> ` dice el paso). No tocar TD hasta `==== listo`.
-3. Visual: `builders/visuales/setup_baseN_*.py`. FX: `builders/efectos/`. Escena: `builders/layouts/`.
+3. Visual: paquetes del catalogo `visuales/<nombre>/`, escogidos en `proyecto.json -> visuales` (`docs/visuales.md`); uno a mano: `builders/visuales/setup_baseN_*.py`. FX: `builders/efectos/`. Escena: `builders/layouts/`.
 4. Correr `builders/build_all.py`; al final corre `setup_ui.py` y regenera los thumbs.
 
 Poner al dia el `.toe` de la PLANTILLA (armar.py no corre aqui): `builders/herramientas/actualizar_boilerplate.py` (pasos genericos de armar, no guarda). Ejemplos de fabrica: base1 pulso neon · base2 howler (feedback por linea estilo LZX Videomancer, del skill `td-video-synth`) · base18 trama · escena camara unica · CAM 1 con video HAP (`camaras.stock_default`).
@@ -42,4 +42,5 @@ Poner al dia el `.toe` de la PLANTILLA (armar.py no corre aqui): `builders/herra
 | Modulos: setlist, titulos, piloto, logo, videos, previz, sinte, IA de camara, watchdog | `docs/modulos.md` y `modulos/LEEME.md` |
 | Git, Issues, CI, espejo de skills, PRE-SHOW CHECK, labs, herramientas | `docs/flujo.md` |
 | Puente con TD para Claude (herramientas MCP) | `tools/td_mcp/README.md` |
+| Catalogo de visuales: paquetes `visuales/<nombre>/`, escoger por nombre o filtro, ms de GPU, hoja de contacto, traer de un show | `docs/visuales.md` y `visuales/LEEME.md` |
 | Recetas y referentes para construir visuales | `research/recetario_tecnicas.md`, `research/referentes_contemporaneos.md` |

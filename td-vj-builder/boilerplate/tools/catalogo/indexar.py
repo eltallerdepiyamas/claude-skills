@@ -381,6 +381,9 @@ def main():
             texto = leer(ruta)
             if not texto:
                 continue
+            m_paq = re.search(r"\[catalogo\] colocado desde visuales/(\w+)", texto.split('\n', 1)[0])
+            if m_paq:                            # builder de un paquete del catalogo (visuales/LEEME.md)
+                texto += '\n' + (leer(os.path.join(show, 'visuales', m_paq.group(1), 'setup.py')) or '')
             f = os.path.basename(ruta)
             info = leer_builder(texto)
             m = re.match(r'(?:setup_)?base0*(\d+)_', f)
@@ -394,7 +397,7 @@ def main():
             clave = h(normalizar(texto) + '|' + '|'.join(h(sh_txt[s]) for s in shaders))
             assets = sorted(set(RE_ASSET.findall(texto)))
             libs, libs_show = dependencias(show, texto)
-            for extra_py in re.findall(r"project\.folder\s*\+\s*'/((?:control|builders/herramientas)/[^']+\.py)'", texto):
+            for extra_py in re.findall(r"project\.folder\s*\+\s*'/((?:control|builders/herramientas|visuales/\w+)/[^']+\.py)'", texto):
                 if os.path.isfile(os.path.join(show, extra_py)):
                     assets.append(extra_py)
             assets = sorted(set(assets + libs_show))

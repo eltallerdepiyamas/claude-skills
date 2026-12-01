@@ -126,7 +126,7 @@ def main():
         en_espejo = sh(['git', 'ls-files'], cwd=dest).splitlines()
         sobran = [f for f in en_espejo if f.endswith(TEXTO) and f not in set(archivos)]
         for f in sobran:
-            sh(['git', 'rm', '-q', f], cwd=dest)
+            sh(['git', 'rm', '-q', '-f', f], cwd=dest)    # -f: el clon es temporal; con fines de linea distintos git lo ve "modificado"
         sh(['git', 'add', '-A', ESPEJO], cwd=tmp)
         cambios = sh(['git', 'diff', '--cached', '--name-status'], cwd=tmp).splitlines()
         reales = sh(['git', 'diff', '--cached', '--ignore-cr-at-eol', '--name-only'], cwd=tmp).splitlines()

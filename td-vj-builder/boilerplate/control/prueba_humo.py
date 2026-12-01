@@ -506,6 +506,7 @@ def _escribir(s, como):
     with open(REPORTE, 'w', encoding='utf-8') as h:
         h.write(txt + '\n')
     datos = {'proyecto': project.name, 'cuando': s['cuando'], 'td': app.build, 'meta_fps': meta,
+             'compu': (os.environ.get('COMPUTERNAME') or __import__('socket').gethostname()).upper(),  # llave de visual.json -> gpu_ms
              'como_estaba': {k: base.get(k) for k in ('fps', 'peor_ms', 'gpu_ms', 'cpu_ms')},
              'visuales': {}, 'fx': {}, 'escenas': {}, 'modulos': {}, 'modulos_faltan': s.get('faltan', [])}
     for p in pasos:

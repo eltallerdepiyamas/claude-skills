@@ -1,0 +1,80 @@
+{
+  "nombre": "howler",
+  "titulo": "Howler",
+  "descripcion": "Feedback por linea estilo LZX Videomancer (program Howler): cada linea muestrea la de arriba con un warp horizontal.",
+  "mood": [
+    "psicodelico",
+    "analogico",
+    "hipnotico"
+  ],
+  "tags": [
+    "LZX",
+    "feedback",
+    "video synth",
+    "bandas"
+  ],
+  "sliders": [
+    {
+      "rol": "intensidad",
+      "nombre": "Intensity",
+      "uniform": "u_intensity",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.75,
+      "hace": "mezcla de la seed seca con el feedback"
+    },
+    {
+      "rol": "velocidad",
+      "nombre": "Speed",
+      "uniform": "u_speed",
+      "min": 0.0,
+      "max": 3.0,
+      "default": 1.0,
+      "hace": "velocidad de la seed y del warp"
+    },
+    {
+      "rol": "distorsion",
+      "nombre": "Warp",
+      "uniform": "u_warpdepth",
+      "min": 0.0,
+      "max": 0.5,
+      "default": 0.18,
+      "hace": "profundidad del warp horizontal"
+    },
+    {
+      "rol": "color",
+      "nombre": "Tono",
+      "uniform": "u_tono",
+      "min": 0.05,
+      "max": 0.95,
+      "default": 0.5,
+      "hace": "cruce de paleta"
+    },
+    {
+      "rol": "firma",
+      "nombre": "Warpfreq",
+      "uniform": "u_warpfreq",
+      "min": 0.5,
+      "max": 20.0,
+      "default": 6.0,
+      "hace": "frecuencia del warp (P1 del Howler)"
+    }
+  ],
+  "audio": true,
+  "feedback": true,
+  "led": true,
+  "led_nota": "Bandas anchas y de alto contraste: se leen bien en LED. Con Decay alto deja estela larga.",
+  "licencia": "propia (El Taller de Piyamas): codigo escrito aqui, se puede usar en shows y en la plantilla (idea del program Howler del LZX Videomancer; no usa codigo de LZX)",
+  "show": "PLANTILLA (skill td-video-synth)",
+  "requiere": [],
+  "gpu_ms": {
+    "PC-SEBAS": {
+      "ms": 0.5,
+      "total_ms": 1.89,
+      "fps": 30.0,
+      "fecha": "2026-12-01",
+      "td": "2023.11600",
+      "lab": "_CATALOGO_LAB"
+    }
+  }
+}
