@@ -18,7 +18,7 @@ for g in c.customPages:
         for x in ORDEN[g.name]:
             if isinstance(x, tuple):
                 if not hasattr(c.par, x[0]):
-                    g.appendHeader(x[0], label=x[1])
+                    g.appendHeader(x[0], label=x[1].upper())
                 x = x[0]
             nombres.append(x)
         g.sort(*nombres)

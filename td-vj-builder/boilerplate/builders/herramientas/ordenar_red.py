@@ -43,7 +43,7 @@ def zonas_project2(p):
     z = {k: [] for k in ('ENTRADAS', 'VISUALES', 'ESCENA', 'FX', 'SALIDAS', 'OTROS')}
     for o in p.children:
         n, k = o.name, _num(o.name)
-        if o.OPType == 'annotateCOMP' and n.startswith('zona_'):
+        if o.type == 'annotate' and n.startswith('zona_'):
             continue
         if k is not None and 1 <= k <= 16:
             z['VISUALES'].append(o)
@@ -71,7 +71,7 @@ def zonas_escena(s):
                          'MEZCLA', 'CONTROL', 'OTROS')}
     for o in s.children:
         n = o.name
-        if o.OPType == 'annotateCOMP' and n.startswith('zona_'):
+        if o.type == 'annotate' and n.startswith('zona_'):
             continue
         if n.startswith('layout_'):
             z['ESCENAS SINGLE CAM' if 'tdvj_fam_singlecam' in o.tags else 'ESCENAS MULTIVIEW'].append(o)

@@ -18,13 +18,36 @@ ESC = '/project2/base17/escena_modular'
 W, H = 1920, 1080
 TOP_H, TITLE_H, PREV_H, GAP = 56, 44, 300, 10
 TH_COLS = 4      # 4x2 por pagina: dos filas iguales
-TH_PAG = 8       # con mas de 8, ESCENA se divide en paginas 1-8 / 9-16 (filas del Beatstep)
+TH_PAG = 8       # con mas de 8, ESCENA (1-8 / 9-16) y VISUAL (CH10 / CH11) se dividen en paginas (pads de arriba del Beatstep)
 TH_TXT = 16
-# FX GLOBALES de /project1: agregar aqui uno nuevo = pestana nueva en SHOW (hasta 5)
-FX_GLOBALES = [('cb', 'CIRCUIT B.', '/project1/curcuitBending'), ('fb', 'FEEDBACK', '/project1/feedback_HSV1')]
+# FX GLOBALES de /project1, en el orden de la cadena: una sola pestana FX GLOBALES (ui_fx_globales.py,
+# con la cadena, ON y A/B de cada uno; VVEB entra ahi si esta instalado)
+FX_GLOBALES = [('fb', 'FEEDBACK', '/project1/feedback_HSV1'), ('cb', 'CIRCUIT B.', '/project1/curcuitBending1')]
 TAB_H = 30
-BG = (0.06, 0.06, 0.07)
-COL = {'ESCENA': (0.18, 0.49, 0.88), 'VISUAL': (0.64, 0.23, 0.77), 'FX': (0.91, 0.45, 0.11), 'SHOW': (0.08, 0.72, 0.72), 'CAMARAS': (0.13, 0.70, 0.35)}
+# paginas del hub que NO van en el selector de CONTROLES (tienen pestana o panel propio)
+HUB_FUERA = ('VVeb', 'Piloto', 'Repertorio', 'Vigia', 'Setlist', 'Titulos', 'UFO', 'AVION', 'HUMO', 'Pantallas')   # UFO/AVION/HUMO: pestana CIELO · Pantallas: SALIDA > TEST PATTERN
+# CONTROLES en dos grupos, en orden de uso (lo que no este en ninguno va al final de DURANTE)
+HUB_GRUPOS = (('ANTES DEL SHOW', ('Dispositivos', 'Resolucion', 'Salida', 'MIDI', 'Candado', 'Switcher')),
+              ('DURANTE EL SHOW', ('Audio', 'Tempo', 'Paleta de color', 'Correccion de color', 'Ensayo', 'Logo')))
+# pagina Logo: solo si el show la pide (proyecto.json -> "logo": true)
+HUB_ETIQUETA = {'Correccion de color': 'Correccion de color', 'Paleta de color': 'Paleta de color',
+                'Salida': 'NDI / Spout'}     # la pagina se sigue llamando Salida; "Salida" en la UI es la pantalla (pestana SALIDA)
+# solo estas paginas del hub en CONTROLES (por prefijo), p. ej. ('Paleta', 'Audio'). Vacio = todas menos HUB_FUERA.
+HUB_SOLO = ()
+# ── TEMA (regla del usuario: la UI se piensa como una app de Apple, modo oscuro) ──────────────────
+# Fondos neutros en tres niveles, texto blanco / gris, un acento por columna (colores de sistema de Apple).
+# El color fuerte solo marca lo ACTIVO; el rojo, solo lo destructivo (BLACKOUT, RESET) o un fallo real.
+BG = (0.07, 0.07, 0.08)            # fondo de la app
+SUP = (0.11, 0.11, 0.12)           # superficies: titulos de columna, barras de estado
+CTRL = (0.17, 0.17, 0.18)          # controles en reposo: botones, pestanas inactivas, thumbs sin elegir
+TXT = (0.93, 0.93, 0.95)           # texto principal
+TXT2 = (0.60, 0.61, 0.64)          # texto secundario (etiquetas, lecturas)
+SEL = (0.36, 0.36, 0.38)           # opcion ELEGIDA dentro de una pestana (gris claro, como Apple): el color se queda para lo AL AIRE
+ROJO = (1.0, 0.27, 0.23)
+AMBAR = (1.0, 0.62, 0.04)
+COL = {'ESCENA': (0.04, 0.52, 1.0), 'VISUAL': (0.75, 0.35, 0.95), 'FX': (1.0, 0.62, 0.04),
+       'SHOW': (0.25, 0.78, 0.85), 'CAMARAS': (0.19, 0.82, 0.35)}
+FUENTE = 'Inter'                   # la mas cercana a SF; si no esta instalada, Segoe UI (siempre en Windows)
 UI_VIEJA = ['container1', 'opviewer1', 'opviewer2', 'opviewer3', 'opviewer4',
             'parameter1', 'parameter2', 'parameter3', 'parameter4',
             'button2', 'null2']
@@ -91,18 +114,38 @@ def cinco(o, pagina):
     return ' '.join(names[:5]) or 'NADA'
 
 
+def paginas(o, pagina):
+    """Pestanas del panel: la pagina de rol + las extra de la base (ui_paginas, menos ui_quitar) + Audio. (de ACHAL)"""
+    quita = set(o.storage.get('ui_quitar', ())) if o is not None else set()
+    mas = [g for g in (o.storage.get('ui_paginas', ()) if o is not None else ()) if g not in quita]
+    return ' '.join([pagina] + mas + ['Audio'])
+
+
 def todos(o, pagina):
-    """Todos los parametros de la pagina + los de Audio, menos la paleta del album (Color1-5)."""
+    """Los parametros que el panel ensena: rol + pestanas extra + Audio, menos la paleta del album (Color1-5)
+    y lo que la base oculta (store 'ui_ocultar' = controles que en ESE pad no hacen nada; una seccion sin nada
+    visible se oculta con su titulo). (de ACHAL)"""
     if o is None:
         return ''
     out = []
+    quita = set(o.storage.get('ui_quitar', ()))
+    mas = tuple(g for g in o.storage.get('ui_paginas', ()) if g not in quita)
+    oculta = set(o.storage.get('ui_ocultar', ())) | set(o.storage.get('ui_ocultar_paleta', ())) | {'Color1', 'Color2', 'Color3', 'Color4', 'Color5'}
     for g in o.customPages:
-        if g.name not in (pagina, 'Audio'):
+        if g.name not in (pagina, 'Audio') + mas:
             continue
-        for p in g.pars:
+        hdr, sec = None, []
+        for p in list(g.pars) + [None]:
+            if p is None or p.style == 'Header':
+                if sec:
+                    out.extend(([hdr] if hdr else []) + sec)
+                if p is None:
+                    break
+                hdr, sec = p.tupletName, []
+                continue
             n = p.tupletName
-            if n not in out and n not in ('Color1', 'Color2', 'Color3', 'Color4', 'Color5'):
-                out.append(n)
+            if n not in oculta and n not in out and n not in sec:
+                sec.append(n)
     return ' '.join(out) or 'NADA'
 
 
@@ -124,24 +167,54 @@ def fundir_master(destino, seg=None):
 
 
 def sin_senal(i):
-    """Camara i en vivo (dispositivo activo) pero sin cuadros entrando."""
+    """Camara i mostrando VIVO, con el dispositivo activo, pero sin cuadros entrando.
+    En SOL / VID / VIS no avisa aunque la capturadora este abierta (Vivo prendido / En vivo del hub)."""
     v = op('/project2/base17/escena_modular/cam' + str(i) + '_vivo')
+    f = op('/project2/base17/escena_modular/cam' + str(i) + '_fuente')
     c = op('info_cam' + str(i))
     if v is None or c is None or not v.par.active.eval():
+        return False
+    if f is not None and int(f.par.index.eval()) != 2:      # 2 = vivo (entradas.MODOS)
         return False
     return c['capture_fps'] < 1
 
 
-def ndi_estado():
-    """(texto, ok) de la salida NDI."""
+def salida_estado():
+    """(texto, nivel) de la salida: 0 bien · 1 aviso (sale pero nadie recibe) · 2 apagada.
+    Spout no sabe cuantos lo reciben: nunca pasa a aviso. Lo pinta el chip de la barra."""
+    S = op('/project2/show')
     n = op('/project1/ndiout1')
+    s = op('/project1/spoutout1')
     c = op('info_ndi')
-    if n is None or c is None:
-        return ('', True)
-    if not n.par.active.eval():
-        return ('NDI APAGADO', False)
-    k = int(c['num_connected'])
-    return ('NDI SIN RECEPTOR', False) if k < 1 else ('NDI OK  ·  ' + str(k), True)
+    tipo = S.par.Salidatipo.eval() if hasattr(S.par, 'Salidatipo') else 'ndi'
+    if tipo == 'apagada':
+        return ('NDI / Spout · apagado', 0)   # apagado a proposito: gris, no es un fallo
+    partes, nivel = [], 0
+    if tipo in ('ndi', 'ambos') and n is not None:
+        if not n.par.active.eval():
+            partes.append('NDI apagado')
+            nivel = 2
+        else:
+            k = int(c['num_connected']) if c is not None and c['num_connected'] is not None else 0
+            if k < 1:
+                partes.append('NDI · sin receptor')
+                nivel = max(nivel, 1)
+            else:
+                partes.append('NDI · ' + str(k) + (' receptor' if k == 1 else ' receptores'))
+    if tipo in ('spout', 'ambos'):
+        if s is None or not s.par.active.eval():
+            partes.append('Spout apagado')
+            nivel = 2
+        else:
+            partes.append('Spout' if tipo == 'ambos' else 'Spout · enviando')
+    return ('  ·  '.join(partes) or 'Sin salida', nivel)
+
+
+CHIP_TINTA = ((0.78, 0.80, 0.83), (0.98, 0.70, 0.22), (0.96, 0.33, 0.30))    # bien · aviso · apagado
+
+
+def chip_tinta(k):
+    return CHIP_TINTA[salida_estado()[1]][k]
 
 
 def candado():
@@ -151,6 +224,19 @@ def candado():
 
 
 def elegir(tipo, dato):
+    # botones de modulos (show_setlist, show_titulos...): cada uno deja un Text DAT uimod_<nombre> en la UI
+    # con elegir(tipo, dato) -> True si el boton era suyo
+    for d in parent().findChildren(name='uimod_*', depth=1):
+        try:
+            if d.module.elegir(tipo, dato):
+                return
+        except Exception as e:
+            debug('ui: ' + d.name + ': ' + str(e))
+    if tipo == 'HUBPAG':
+        # selector de paginas de CONTROLES: el panel del hub ensena solo esa
+        parent().op('par_show_hub').par.pagescope = dato
+        parent().store('hub_pag', dato)
+        return
     if tipo == 'PILOTO':
         # chip AUTO de la barra de arriba: prende / apaga el piloto automatico (setup_piloto.py)
         p = getattr(op('/project2/show').par, 'Pilotoauto', None)
@@ -203,15 +289,23 @@ def elegir(tipo, dato):
     elif tipo == 'LEDVISTA':
         op('led_ui_lib').module.vista(dato)
     elif tipo == 'TAB':
-        tab(*dato.split(':'))
+        # 'grupo:clave' abre una pestana; 'show:hub:Pagina' ademas abre esa pagina de CONTROLES
+        # (p. ej. la pastilla NDI de la barra lleva directo a NDI / Spout)
+        partes = dato.split(':')
+        tab(partes[0], partes[1])
+        if partes[0] == 'show' and partes[1] in ('hub', 'led'):
+            parent().store('ajustes_ult', partes[1])      # el selector CONTROLES / SALIDA de AJUSTES lo sigue
+        if len(partes) > 2 and parent().op('par_show_hub') is not None:
+            parent().op('par_show_hub').par.pagescope = partes[2]
+            parent().store('hub_pag', partes[2])
     elif tipo == 'RESET':
         resetear(activo(dato))
     elif tipo == 'THUMBS':
         return actualizar_thumbs()
     elif tipo == 'RESETFB':
         return resetear_feedbacks()
-    elif tipo == 'PAG':
-        parent().store('pag_escena', int(dato))
+    elif tipo in PAG_TIPO:
+        parent().store(PAGINAS[PAG_TIPO[tipo]][0], int(dato))
         paginar()
 
 
@@ -240,19 +334,31 @@ def resetear(c):
 
 
 def tab(grupo, clave):
+    parent().store('tab_' + grupo, clave)      # pestana abierta (p. ej. el modo VVEB del MIDI Mix la lee)
     pre = 'tab_%%s_' %% grupo
     for c in parent().children:
         for t in c.tags:
             if t.startswith(pre):
                 c.par.display = t == pre + clave
                 c.par.enable = t == pre + clave     # oculto = no recibe clicks
+    # segmented control: la activa con el acento de su columna y texto blanco; las demas grises (tema de setup_ui.py)
+    acento = {'media': (0.04, 0.52, 1.0), 'show': (0.25, 0.78, 0.85)}[grupo]
     for c in parent().children:
-        if c.isCOMP and c.name.startswith('btn_tab_%%s_' %% grupo):
-            k = 1.0 if c.name == 'btn_tab_%%s_%%s' %% (grupo, clave) else 0.3
-            r, g, b = {'media': (0.18, 0.49, 0.88), 'show': (0.08, 0.72, 0.72)}[grupo]
-            c.par.bgcolorr, c.par.bgcolorg, c.par.bgcolorb = r * k, g * k, b * k
+        if c.isCOMP and c.name.startswith('btn_tab_%%s_' %% grupo) and not c.name.endswith('callbacks'):
+            on = c.name == 'btn_tab_%%s_%%s' %% (grupo, clave)
+            c.par.bgcolorr, c.par.bgcolorg, c.par.bgcolorb = acento if on else (0.17, 0.17, 0.18)
+            if hasattr(c.par, 'fontcolorr'):
+                c.par.fontcolorr, c.par.fontcolorg, c.par.fontcolorb = (1.0, 1.0, 1.0) if on else (0.60, 0.61, 0.64)
     ondas()
     paginar()
+    # vistas dentro de una pestana (p. ej. FX GLOBALES: tarjetas / ajustes): cada uimod_* puede traer al_tab(grupo, clave)
+    for d in parent().findChildren(name='uimod_*', depth=1):
+        f = getattr(d.module, 'al_tab', None)
+        if f is not None:
+            try:
+                f(grupo, clave)
+            except Exception as e:
+                debug('ui al_tab: ' + d.name + ': ' + str(e))
 
 
 def actualizar_thumbs():
@@ -261,6 +367,8 @@ def actualizar_thumbs():
     for c in parent().children:
         if c.isCOMP and c.name.startswith('th_') and c.fetch('fuente', None, search=False):
             o = op(c.fetch('fuente'))
+            if o is not None and o.parent().fetch('thumb_fijo', False, search=False):
+                continue                        # thumb FIJO (store thumb_fijo en la base, de ACHAL): no se pisa
             if o is not None:
                 o.cook(force=True)
                 o.save(project.folder + '/' + c.fetch('ruta'))
@@ -280,22 +388,58 @@ def resetear_feedbacks():
     return n
 
 
+# Pestanas de canal (como el Beatstep): ESCENA = CH9 1-8 / 9-16 · VISUAL = CH10 / CH11 pads de arriba ·
+# FX = CH10 / CH11 pads de abajo. (llave de pagina, prefijo de botones, acento, preview de su pestana)
+PAGINAS = {'escena': ('pag_escena', 'btn_pag_', (0.04, 0.52, 1.0), 'prev_escena'),
+           'visual': ('pag_visual', 'btn_pagv_', (0.75, 0.35, 0.95), None),
+           'fx': ('pag_fx', 'btn_pagf_', (1.0, 0.62, 0.04), 'prev_fx')}
+PAG_TIPO = {'PAG': 'escena', 'PAGV': 'visual', 'PAGF': 'fx'}
+
+
 def paginar():
-    # Paginas de thumbs de ESCENA: solo se ve la activa, y solo con la pestana ESCENA abierta.
+    # Solo se ven los thumbs de la pagina elegida, y solo con la pestana de su columna abierta.
     u = parent()
-    if u.op('btn_pag_1') is None or u.op('prev_escena') is None:
+    for g, (llave, bp, acento, prev) in PAGINAS.items():
+        if u.op(bp + '1') is None:
+            continue
+        p = u.fetch(llave, 1, search=False)
+        pv = u.op(prev) if prev else None
+        vis = True if pv is None else bool(pv.par.display.eval())
+        for c in u.children:
+            if c.isCOMP and c.name.startswith(('th_%%s_' %% g, 'lab_%%s_' %% g)) and c.name.rsplit('_', 1)[1].isdigit():
+                on = vis and int(c.name.rsplit('_', 1)[1]) // 8 + 1 == p
+                c.par.display = on
+                c.par.enable = on
+        for n in (1, 2):
+            b = u.op(bp + str(n))
+            if b is not None:
+                b.par.bgcolorr, b.par.bgcolorg, b.par.bgcolorb = acento if n == p else (0.17, 0.17, 0.18)
+                b.par.fontcolorr, b.par.fontcolorg, b.par.fontcolorb = (1.0, 1.0, 1.0) if n == p else (0.60, 0.61, 0.64)
+
+
+def al_aire(g):
+    if g == 'visual':
+        return int(op('/project2/switch2').par.index.eval())
+    if g == 'fx':
+        return int(op('/project2/switch23').par.index.eval())
+    return op('/project2/base17/escena_modular').par.Modoescena.eval()
+
+
+def seguir_canal(g='visual'):
+    # La pestana salta a la pagina de lo que acaba de salir al aire (solo al cambiar: navegar a mano no se pelea
+    # hasta el siguiente cambio).
+    u = parent()
+    llave, bp = PAGINAS[g][0], PAGINAS[g][1]
+    if u.op(bp + '1') is None:
         return
-    p = u.fetch('pag_escena', 1, search=False)
-    vis = bool(u.op('prev_escena').par.display.eval())
+    a = al_aire(g)
     for c in u.children:
-        if c.isCOMP and c.name.startswith(('th_escena_', 'lab_escena_')):
-            on = vis and int(c.name.rsplit('_', 1)[1]) // 8 + 1 == p
-            c.par.display = on
-            c.par.enable = on
-    for n in (1, 2):
-        k = 1.0 if n == p else 0.3
-        b = u.op('btn_pag_%%d' %% n)
-        b.par.bgcolorr, b.par.bgcolorg, b.par.bgcolorb = 0.18 * k, 0.49 * k, 0.88 * k
+        if c.isCOMP and c.name.startswith('th_%%s_' %% g) and c.name.rsplit('_', 1)[1].isdigit() and c.fetch('dato', None, search=False) == a:
+            p = int(c.name.rsplit('_', 1)[1]) // 8 + 1
+            if p != u.fetch(llave, 1, search=False):
+                u.store(llave, p)
+                paginar()
+            return
 
 
 def ondas():
@@ -328,11 +472,31 @@ def nombre(o):
         if o.name in m.menuNames:
             return m.menuLabels[list(m.menuNames).index(o.name)].upper()
     return o.fetch('nombre', o.name, search=False).upper()
+
+
+def fxcam():
+    """FX de camara al aire (columna FX: switch23); None si no hay ninguno (base17 = escena limpia, Sin FX)."""
+    try:
+        o = activo('FX')
+    except Exception:
+        return None
+    return None if o is None or o.name == 'base17' else o
+
+
+def fxcam_txt():
+    """Pastilla FX CAMARA de la barra (2026-12-01): que nunca haya un FX de camara al aire sin que se sepa."""
+    o = fxcam()
+    return 'FX CAMARA  ·  ' + (nombre(o) if o is not None else 'ninguno')
 ''' % ((ESC,)*6)
 
 
 def nombre_de_base(b):
-    """Nombre legible del visual / FX: sale del archivo de su builder (setup_base2_destellos.py -> Destellos)."""
+    """Nombre legible del visual / FX: sale del archivo de su builder (setup_base2_destellos.py -> Destellos),
+    salvo que la base traiga un nombre puesto a mano (store 'nombre_fijo', de ACHAL)."""
+    fijo = b.fetch('nombre_fijo', '', search=False)
+    if fijo:
+        b.store('nombre', fijo)
+        return fijo
     for g in glob.glob(project.folder + '/builders/*/setup_%s_*.py' % b.name):
         n = os.path.basename(g)[:-3].split('_', 2)[2].replace('_', ' ').title()
         b.store('nombre', n)
@@ -379,10 +543,10 @@ def banco(nombre):
 
 
 def marco(ui, name, x, y, w, h, top_expr, activo, rgb):
-    """Thumb con marco del color de su grupo: tenue, y brillante cuando esta activo. Click en el marco."""
+    """Thumb con marco: gris en reposo, del color de su grupo cuando esta activo. Click en el marco."""
     c = panel(ui, containerCOMP, name, x, y, w, h)
     for k, ch in enumerate('rgb'):
-        getattr(c.par, 'bgcolor' + ch).expr = '%g * (1.0 if %s else 0.22)' % (rgb[k], activo)
+        getattr(c.par, 'bgcolor' + ch).expr = '%g if %s else %g' % (rgb[k], activo, CTRL[k])
     c.par.bgalpha = 1
     d = c.create(containerCOMP, 'img_p')
     d.par.x, d.par.y, d.par.w, d.par.h = 3, 3, w - 6, h - 6
@@ -398,20 +562,29 @@ def thumbs(ui, nombre, x, ytop, cw):
     tw = (cw - (TH_COLS - 1) * 4) // TH_COLS
     th = tw * 9 // 16
     alto = th + TH_TXT + 4
-    # solo ESCENA se pagina (1-8 / 9-16); VISUAL y FX enseñan todas sus filas, una debajo de otra
-    pag = TH_PAG if nombre == 'ESCENA' else 10 ** 6
-    off = 30 if len(items) > pag else 0
+    # Pestanas de canal siempre (aunque la segunda este vacia), de 8 en 8 como los pads del Beatstep
+    PEST = {'ESCENA': ('btn_pag_%d', 'PAG', ('CH9   ·   ESCENAS 1 - 8', 'CH9   ·   ESCENAS 9 - 16')),
+            'VISUAL': ('btn_pagv_%d', 'PAGV', ('CH10   ·   VISUALES 1 - 8', 'CH11   ·   VISUALES 9 - 16')),
+            'FX': ('btn_pagf_%d', 'PAGF', ('CH10   ·   FX  (pads de abajo)', 'CH11   ·   FX  (pads de abajo)'))}
+    pag = TH_PAG if nombre in PEST else 10 ** 6
+    off = 30 if nombre in PEST else 0
     if off:
         wb = (cw - 4) // 2
-        for n, txt in ((1, '1 - 8'), (2, '9 - 16')):
-            b = texto(ui, 'btn_pag_%d' % n, x + (n - 1) * (wb + 4), ytop - 26, wb, 26, txt, COL[nombre], 13)
-            b.store('tipo', 'PAG')
+        nb, tp, txts = PEST[nombre]
+        for n, txt in enumerate(txts, start=1):
+            b = texto(ui, nb % n, x + (n - 1) * (wb + 4), ytop - 26, wb, 26, txt, CTRL, 12, tinta=TXT2)
+            b.store('tipo', tp)
             b.store('dato', n)
+    lugares = []
     for i, (fid, label, dato, top, activo, pad) in enumerate(items):
         ruta = 'control/thumbs/%s.jpg' % fid
-        if top is not None:
-            top.cook(force=True)
+        if top is not None and not (top.parent().fetch('thumb_fijo', False, search=False) and os.path.exists(project.folder + '/' + ruta)):
+            top.cook(force=True)                # los thumbs FIJOS no se pisan al rehacer la UI (de ACHAL)
             top.save(project.folder + '/' + ruta)
+        # VISUAL y FX: el lugar es la entrada del switch = el pad real (10-1..10-8 pagina 1, 11-x pagina 2);
+        # los pads vacios quedan como hueco. ESCENA: en orden del menu.
+        i = dato if nombre in ('VISUAL', 'FX') and isinstance(dato, int) else i
+        lugares.append(i)
         pi = i % pag
         px, py = x + (pi % TH_COLS) * (tw + 4), ytop - off - (pi // TH_COLS + 1) * alto
         c, d = marco(ui, 'th_%s_%d' % (nombre.lower(), i), px, py + TH_TXT, tw, th, None, activo, COL[nombre])
@@ -424,14 +597,85 @@ def thumbs(ui, nombre, x, ytop, cw):
         d.par.top = img.path
         c.store('tipo', nombre)
         c.store('dato', dato)
-        texto(ui, 'lab_%s_%d' % (nombre.lower(), i), px, py, tw, TH_TXT, (label.upper() + '   ' + pad).strip(), (0.1, 0.1, 0.11), 10)
-    filas = (min(len(items), pag) + TH_COLS - 1) // TH_COLS
+        lab = texto(ui, 'lab_%s_%d' % (nombre.lower(), i), px, py, tw, TH_TXT, (label.upper() + '   ' + pad).strip(), BG, 10)
+        for k, ch in enumerate('rgb'):      # la etiqueta del elegido en blanco, las demas en gris
+            getattr(lab.par, 'fontcolor' + ch).expr = '%g if %s else %g' % (TXT[k], activo, TXT2[k])
+    filas = (max(l % pag for l in lugares) + 1 + TH_COLS - 1) // TH_COLS if lugares else 0
+    if nombre in PEST:                     # con pestanas: siempre el alto de una pagina llena (la otra puede tener mas)
+        filas = max(filas, (min(max(lugares) + 1, pag) + TH_COLS - 1) // TH_COLS)
     return ytop - off - filas * alto - 6
 
 
-def texto(ui, name, x, y, w, h, txt, rgb, size=16, expr=False):
+def barra_tactil(ui, nombre, x, y, w, h, norm_expr, txt_expr, relleno, tinta, al_tocar, size=13):
+    """Barra que se toca / arrastra con el dedo (pantalla tactil). Tres piezas HERMANAS, no hijas:
+    <nombre>_fondo (riel + relleno = norm_expr) y <nombre>_txt debajo, y <nombre> = zona de toque vacia y
+    transparente encima (con hijos dentro, el toque se lo comian los hijos y la barra no se movia, 2026-12-01).
+    relleno / tinta: (r, g, b) fijos o 3 expresiones. al_tocar: codigo Python con la variable u (0-1)."""
+    f = panel(ui, containerCOMP, nombre + '_fondo', x, y, w, h)
+    color(f, CTRL)
+    r = panel(f, containerCOMP, 'relleno', 0, 0, w, h)
+    r.par.w.expr = 'max(0, int((%s) * %d))' % (norm_expr, w)
+    for k, ch in enumerate('rgb'):
+        v = relleno[k]
+        setp(r, ['bgcolor' + ch], v, expr=isinstance(v, str))
+    setp(r, ['bgalpha'], 1.0)
+    t = texto(ui, nombre + '_txt', x, y, w, h, txt_expr, CTRL, size, expr=True, negrita=True)
+    setp(t, ['bgalpha'], 0.0)
+    for k, ch in enumerate('rgb'):
+        v = tinta[k]
+        setp(t, ['fontcolor' + ch], v, expr=isinstance(v, str))
+    for o in (f, t):
+        setp(o, ['enable'], False)
+    f.par.layer, t.par.layer = 1, 2
+    c = panel(ui, containerCOMP, nombre, x, y, w, h)          # zona de toque: vacia, transparente, encima
+    setp(c, ['bgalpha'], 0.0)
+    c.par.layer = 3
+    px = ui.op(nombre + '_drag') or ui.create(panelexecuteDAT, nombre + '_drag')
+    px.par.panels = c.name
+    px.par.panelvalue = '*'
+    px.par.offtoon = True
+    px.par.valuechange = True
+    px.text = chr(10).join(['# barra tactil %s (setup_ui.barra_tactil): tocar / arrastrar = valor' % nombre,
+                            'def _poner(u):',
+                            '    u = max(0.0, min(1.0, u))',
+                            '    ' + al_tocar,
+                            '',
+                            'def onOffToOn(panelValue):',
+                            "    if panelValue.name == 'lselect':",
+                            '        _poner(panelValue.owner.panel.u.val)',
+                            '    return',
+                            '',
+                            'def onValueChange(panelValue, prev):',
+                            "    if panelValue.name == 'u' and panelValue.owner.panel.lselect.val:",
+                            '        _poner(panelValue.val)',
+                            '    return', ''])
+    return [f, t, c]
+
+
+def barra_master(ui, x, y, w, h):
+    """MASTER (show.Master, todo el show a negro) como barra tactil junto a BLACKOUT.
+    Lo que importa en vivo es VERLO: lleno = 100 %; ambar si no esta arriba (alguien bajo el fader del MIDI Mix)."""
+    M = "op('/project2/show').par.Master"
+    for n in ('master_drag',):              # version anterior (con hijos: no se movia)
+        if ui.op(n) is not None:
+            ui.op(n).destroy()
+    viejo = ui.op('master_bar')
+    if viejo is not None and viejo.op('relleno') is not None:
+        viejo.destroy()
+    return barra_tactil(ui, 'master_bar', x, y, w, h, M, "'MASTER  ' + str(int(round(%s * 100))) + ' %%'" % M,
+                        ['%g if %s >= 0.98 else %g' % ((0.30, 0.31, 0.33)[k], M, AMBAR[k] * 0.55) for k in range(3)],
+                        ['%g if %s >= 0.98 else %g' % (TXT[k], M, AMBAR[k]) for k in range(3)],
+                        "op('/project2/show').par.Master = round(u, 2)", size=14)
+
+
+def texto(ui, name, x, y, w, h, txt, rgb, size=16, expr=False, tinta=TXT, negrita=False):
     t = panel(ui, textCOMP, name, x, y, w, h)
     setp(t, ['text'], txt, expr=expr)
+    fp = getattr(t.par, 'font', None)
+    if fp is not None:
+        fp.val = FUENTE if FUENTE in fp.menuNames else 'Segoe UI'
+    for k, ch in enumerate('rgb'):
+        setp(t, ['fontcolor' + ch], tinta[k])
     # REGLA DE LA UI (de LJ): un texto siempre se lee. Si no cabe en su ancho, baja la letra y se parte en
     # renglones, nunca se corta. El Text COMP solo parte renglones con Type = 'multiline'; scaletofit es la
     # ultima red: si aun asi no cabe en el panel, encoge la letra.
@@ -442,12 +686,32 @@ def texto(ui, name, x, y, w, h, txt, rgb, size=16, expr=False):
     for n in ('fontsizex', 'fontsize'):
         q = getattr(t.par, n, None)
         if q is not None:
-            q.expr = ("%d if max([len(r) for r in str(me.par.text.eval()).split(chr(10))] or [0]) * %g <= me.par.w - 10 else %d"
-                      % (size, size * 0.62, chico))
+            # baja poco a poco hasta que cabe (antes saltaba de golpe a 72 %%): 0.55 x tamano por letra = Inter / Segoe
+            q.expr = ("max(%d, min(%d, (me.par.w - 12) / max(1, 0.55 * max([len(' '.join(r.split())) "
+                      "for r in str(me.par.text.eval()).split(chr(10))] or [1]))))" % (min(9, chico), size))
             break
-    setp(t, ['fontbold', 'bold'], True)
+    setp(t, ['fontbold', 'bold'], negrita)
     color(t, rgb)
     return t
+
+
+def titulo_col(ui, name, x, y, w, h, txt, acento, expr=False):
+    """Titulo de columna: superficie neutra, texto blanco y una linea fina del color de la columna abajo."""
+    t = texto(ui, name, x, y, w, h, txt, SUP, 18, expr=expr, negrita=True)
+    for k, ch in enumerate('rgb'):
+        setp(t, ['bordera' + ch], acento[k])
+    setp(t, ['bottomborder'], 'bordera')
+    setp(t, ['bottomborderi'], 'bordera')
+    return t
+
+
+def pintar(o, activo, on, off=CTRL, tinta_on=TXT, tinta_off=TXT2):
+    """Control con dos estados (como un segmented control de Apple): relleno y tinta segun `activo` (expresion)."""
+    for k, ch in enumerate('rgb'):
+        getattr(o.par, 'bgcolor' + ch).expr = '%g if %s else %g' % (on[k], activo, off[k])
+        p = getattr(o.par, 'fontcolor' + ch, None)
+        if p is not None:
+            p.expr = '%g if %s else %g' % (tinta_on[k], activo, tinta_off[k])
 
 
 def imagen(ui, name, x, y, w, h, top_expr):
@@ -493,13 +757,13 @@ def contenido(ui, nombre, x, ytop, cw, opexpr, pagina, prev, tag, tipo_expr):
     _bind_preview_dims(cont, x, ytop, cw, w_expr, h_expr)
     y = thumbs(ui, nombre, x, ytop - PREV_H - 6, cw)
     rgb = COL[nombre]
-    texto(ui, 'tipo_' + nombre.lower(), x, y - 34, cw - 130, 34, tipo_expr, tuple(c * 0.4 for c in rgb), 15, expr=True)
-    b = texto(ui, 'btn_reset_' + nombre.lower(), x + cw - 124, y - 34, 124, 34, 'RESET', (0.55, 0.12, 0.12), 15)
+    texto(ui, 'tipo_' + nombre.lower(), x, y - 34, cw - 130, 34, tipo_expr, SUP, 14, expr=True, negrita=True)
+    b =texto(ui, 'btn_reset_' + nombre.lower(), x + cw - 124, y - 34, 124, 34, 'Reset', CTRL, 13, tinta=ROJO)
     b.store('tipo', 'RESET')
     b.store('dato', nombre)
     pc = panel(ui, parameterCOMP, 'par_' + nombre.lower(), x, GAP, cw, y - 34 - GAP - 4)
     setp(pc, ['op'], opexpr, expr=True)
-    setp(pc, ['pagescope'], pagina + ' Audio')
+    setp(pc, ['pagescope'], "op('ui_lib').module.paginas(%s, '%s')" % (opexpr, pagina), expr=True)   # + pestanas extra (ui_paginas)
     setp(pc, ['pagenames'], True)      # pestanas nativas: sus parametros / Audio
     setp(pc, ['parscope'], "op('ui_lib').module.todos(%s, '%s')" % (opexpr, pagina), expr=True)
     setp(pc, ['builtin'], False)
@@ -512,7 +776,7 @@ def contenido(ui, nombre, x, ytop, cw, opexpr, pagina, prev, tag, tipo_expr):
 def pestanas(ui, grupo, x, y, cw, tabs, rgb):
     w = cw // len(tabs)
     for i, (k, label) in enumerate(tabs):
-        b = texto(ui, 'btn_tab_%s_%s' % (grupo, k), x + i * w, y, w - 2, TAB_H, label, rgb, 14)
+        b = texto(ui, 'btn_tab_%s_%s' % (grupo, k), x + i * w, y, w - 2, TAB_H, label, CTRL, 13, tinta=TXT2, negrita=True)
         b.store('tipo', 'TAB')
         b.store('rgb', tuple(rgb))
         b.store('dato', '%s:%s' % (grupo, k))
@@ -537,11 +801,11 @@ def camaras(ui, x, ytop, cw, tag):
     lista.append(pv)
     ytop -= ph + 6
     # toda la fuente a la vez
-    w = cw // 3
-    for k, (m, l) in enumerate((('solido', 'TODAS SOLIDOS'), ('stock', 'TODAS VIDEOS'), ('vivo', 'TODAS EN VIVO'))):
-        b = texto(ui, 'btn_fuente_%s' % m, x + k * w, ytop - 28, w - 2, 28, l, v, 12)
-        for j, ch in enumerate('rgb'):
-            getattr(b.par, 'bgcolor' + ch).expr = "%g * (1.0 if op('%s').par.Fuente == '%s' else 0.3)" % (v[j], ESC, m)
+    w = cw // 4
+    for k, (m, l) in enumerate((('solido', 'Todas sólido'), ('stock', 'Todas video'), ('vivo', 'Todas en vivo'),
+                                ('visual', 'Todas visual'))):
+        b = texto(ui, 'btn_fuente_%s' % m, x + k * w, ytop - 28, w - 2, 28, l, CTRL, 12)
+        pintar(b, "op('%s').par.Fuente == '%s'" % (ESC, m), v, tinta_on=BG)
         b.store('tipo', 'FUENTE'); b.store('dato', m)
         lista.append(b)
     tw = (cw - 8) // 3
@@ -563,17 +827,22 @@ def camaras(ui, x, ytop, cw, tag):
         d.par.top.expr = "op('%s/CAM_%d')" % (ESC, i)
         c.store('tipo', 'CAM'); c.store('dato', 'CAM_%d' % i)
         lista.append(c)
-        av = texto(ui, 'aviso_cam%d' % i, px + 6, py + 44 + th // 2 - 16, tw - 12, 32, 'SIN SEÑAL', (0.85, 0.10, 0.10), 15)
-        av.par.display.expr = "op('ui_lib').module.sin_senal(%d)" % i
+        av = texto(ui, 'aviso_cam%d' % i, px + 8, py + 44 + th - 30, 110, 22, '●  Sin señal', BG, 11, tinta=ROJO)
+        setp(av, ['bgalpha'], 0.85)
+        # sin tag de pestana: tab() le pondria display = True a mano y taparia esta expresion.
+        # Se ve solo si su camara esta a la vista (pestana CAMARAS abierta) y de verdad no entra senal.
+        av.par.display.expr = "op('ui_lib').module.sin_senal(%d) and bool(me.parent().op('th_cam_%d').par.display)" % (i, i)
         setp(av, ['layer'], 5)
-        lista.append(av)
-        lista.append(texto(ui, 'mon_txt%d' % i, px, py + 24, tw, 20, "op('%s').par.Nombre%d.eval().upper()" % (ESC, i), (0.1, 0.1, 0.11), 12, expr=True))
-        fw = tw // 3
+        mt = texto(ui, 'mon_txt%d' % i, px, py + 24, tw, 20, "op('%s').par.Nombre%d.eval().upper()" % (ESC, i), BG, 12, expr=True)
+        for k, ch in enumerate('rgb'):
+            getattr(mt.par, 'fontcolor' + ch).expr = '%g if %s else %g' % (TXT[k], act, TXT2[k])
+        lista.append(mt)
+        fw = tw // 4
         sw = "op('%s/cam%d_fuente')" % (ESC, i)
-        for k, (m, l) in enumerate((('solido', 'SOL'), ('stock', 'VID'), ('vivo', 'VIVO'))):
-            b = texto(ui, 'btn_cam%d_%s' % (i, m), px + k * fw, py, fw - 1, 22, l, v, 10)
-            for j, ch in enumerate('rgb'):
-                getattr(b.par, 'bgcolor' + ch).expr = "%g * (1.0 if %s.par.index == %d else 0.22)" % (v[j], sw, k)
+        # VIS = lo que esta al aire en VISUAL (master_visuales) como entrada de esta camara
+        for k, (m, l) in enumerate((('solido', 'SOL'), ('stock', 'VID'), ('vivo', 'VIVO'), ('visual', 'VIS'))):
+            b = texto(ui, 'btn_cam%d_%s' % (i, m), px + k * fw, py, fw - 1, 22, l, CTRL, 10)
+            pintar(b, '%s.par.index == %d' % (sw, k), v, tinta_on=BG)
             b.store('tipo', 'CAMFUENTE'); b.store('dato', '%d:%s' % (i, m))
             lista.append(b)
     ybajo = y0 - filas * alto - 6
@@ -618,63 +887,109 @@ def build():
             ic = ui.create(infoCHOP, 'info_cam%d' % i)
             ic.par.op = '%s/cam%d_vivo' % (ESC, i)
             ic.nodeX, ic.nodeY = -400, -150 * i
-    ic = ui.create(infoCHOP, 'info_ndi')
+    ic = ui.create(infoCHOP, 'info_ndi')      # receptores de NDI: lo lee salida_estado() (chip de la barra)
     ic.par.op = '/project1/ndiout1'
     ic.nodeX, ic.nodeY = -400, -150 * 7
     # orden preferido al principio; lo que no esta en la lista (MIDI, Ensayo, futuras) queda al final en su orden
-    _order_pref = ('Correccion de color', 'Paleta', 'Audio', 'Resolucion', 'MIDI', 'Ensayo')
+    # el mismo orden que setup_orden_pestanas.py (si no, cada vez que se rehace la UI se desordena el hub)
+    _order_pref = ('Dispositivos', 'Resolucion', 'Salida', 'Audio', 'LUT', 'MIDI', 'Ensayo', 'Pantallas',
+                   'Correccion de color', 'Paleta de color', 'Paleta')
     _show = R.op('show')
     _first = [n for n in _order_pref if any(g.name == n for g in _show.customPages)]
     _rest = [g.name for g in _show.customPages if g.name not in _first]
     _show.sortCustomPages(*(_first + _rest))
+    # Correccion de color: Brillo / Contraste / Negros / Saturacion van SOLO a las camaras (CAM_N, _lib/entradas.py).
+    # Master (a negro, TODO el show) se maneja con la barra MASTER junto a BLACKOUT (2026-11-30).
+    _pg = next((g for g in _show.customPages if g.name == 'Correccion de color'), None)
+    if _pg is not None:
+        for _n, _t in (('Sepcorreccion', 'CORRECCION · SOLO CAMARAS'), ('Sepmidi', 'MONITOR MIDI')):
+            if hasattr(_show.par, _n):
+                getattr(_show.par, _n).label = _t
+        if hasattr(_show.par, 'Sepmaster'):        # Master ya no se ensena aqui (barra MASTER junto a BLACKOUT)
+            _show.par.Sepmaster.destroy()
     hay_fx = tiene_pagina(list(range(18, 33)), 'Filter')
     cw = (W - GAP * 4) // 3
+    # sin el canal del Beatstep (2026-11-30): las pestanas de canal de cada columna ya dicen que esta al aire.
+    # Aqui solo lo que es aviso: master abajo / en negro y grabando.
     estado = ("'%s'"
-              " + {9: '   ·   BEATSTEP CH 9: ESCENAS', 10: '   ·   BEATSTEP CH 10: VISUALES / FX', 11: '   ·   BEATSTEP CH 11: VISUALES / FX'}.get(int(op('/project2/bs_canal')['canal']), '')"
-              " + ('   ·   MASTER EN NEGRO' if op('/project2/show').par.Master < 0.98 else '')"
+              " + (('   ·   EN NEGRO' if op('/project2/show').par.Master < 0.02 else '   ·   MASTER ' + str(int(round(op('/project2/show').par.Master * 100))) + ' %%') if op('/project2/show').par.Master < 0.98 else '')"
               " + ('   ·   GRABANDO' if ((op('%s') is not None and op('%s').par.Rec) or getattr(op('/project2/show').par, 'Rec', 0)) else '')"
               % (project.name.replace('.toe', ''), ESC, ESC))
-    BW = 200      # botones de la barra: EXTRAS · MODO SHOW · ACTUALIZAR THUMBS · RESET FEEDBACK
+    BW = 160      # botones de la barra: EXTRAS · MODO SHOW · ACTUALIZAR THUMBS · RESET FEEDBACK (angostos: los modulos ponen mas)
     hay_piloto = getattr(R.op('show').par, 'Pilotoauto', None) is not None
-    texto(ui, 'titulo', 0, H - TOP_H, W - 4 * (BW + 10) - (250 if hay_piloto else 100), TOP_H, estado, (0.1, 0.1, 0.11), 20, expr=True)
+    yb, hb = H - TOP_H + 8, TOP_H - 16          # botones de la barra: un poco mas chicos que la barra (aire)
+    xr = W - 4 * (BW + 8) - 4                   # borde izquierdo del grupo de botones
+    x_fps = xr - 92
+    x_sal = x_fps - 238
+    x_pil = x_sal - 148
+    tit = texto(ui, 'titulo', 16, H - TOP_H, (x_pil if hay_piloto else x_sal) - 28, TOP_H, estado, BG, 18, expr=True, negrita=True)
+    setp(tit, ['alignx'], 'left')
     if hay_piloto:
         # AUTO: gris apagado · verde corriendo (cuenta regresiva) · ambar en pausa · rojo si el vigia esta actuando
         pl = "op('/project2/show/piloto/piloto_lib').module"
-        b = texto(ui, 'btn_piloto', W - 4 * (BW + 10) - 244, H - TOP_H + 4, 140, TOP_H - 8, pl + '.estado_txt()', (0.25, 0.25, 0.27), 15, expr=True)
+        # pastilla como la de la salida: fondo neutro, punto y texto del color del estado
+        b = texto(ui, 'btn_piloto', x_pil, yb, 140, hb, "'●  ' + " + pl + '.estado_txt()', CTRL, 13, expr=True)
+        _tinta = 'chip_tinta' if 'def chip_tinta' in op('/project2/show/piloto/piloto_lib').text else None
         for k, ch in enumerate('rgb'):
-            getattr(b.par, 'bgcolor' + ch).expr = pl + '.chip_rgb(%d)' % k
-        b.store('tipo', 'PILOTO')
-        b.store('dato', '')
-    # FPS: verde a la velocidad del proyecto, se va a rojo conforme baja (60 % o menos = rojo)
-    fps = "(1.0 / max(absTime.stepSeconds, 0.001))"
-    t3 = texto(ui, 'bar_fps', W - 4 * (BW + 10) - 94, H - TOP_H + 4, 84, TOP_H - 8, "str(int(round(%s))) + ' FPS'" % fps,
-               (0.1, 0.4, 0.2), 15, expr=True)
-    salud = "max(0.0, min(1.0, (%s / project.cookRate - 0.6) / 0.35))" % fps
+            if _tinta:
+                getattr(b.par, 'fontcolor' + ch).expr = pl + '.chip_tinta(%d)' % k
+            else:       # piloto_lib viejo: chip de fondo lleno como antes
+                getattr(b.par, 'bgcolor' + ch).expr = pl + '.chip_rgb(%d)' % k
+        # toca = abre la pestana PILOTO (ahi se prende / apaga). Antes lo prendia / apagaba de un toque: un dedazo
+        # en show arrancaba o paraba el piloto (2026-11-30). El tipo 'PILOTO' sigue existiendo para otros botones.
+        b.store('tipo', 'TAB')
+        b.store('dato', 'show:piloto')
+    # SALIDA: pastilla discreta (punto + texto). Gris = bien · ambar = sale pero nadie recibe · rojo = apagada.
+    sal = texto(ui, 'btn_salida', x_sal, yb, 230, hb, "'●  ' + op('ui_lib').module.salida_estado()[0]", CTRL, 13, expr=True)
     for k, ch in enumerate('rgb'):
-        getattr(t3.par, 'bgcolor' + ch).expr = '%g + (%g - %g) * %s' % ((0.85, 0.10, 0.10)[k], (0.10, 0.50, 0.25)[k], (0.85, 0.10, 0.10)[k], salud)
-    # EXTRAS: con el candado puesto decide si tambien se bloquean los ajustes del soundcheck (Candadoajustes).
-    # Naranja = bloqueados; sin MODO SHOW se ve apagado.
-    caj = "bool(getattr(op('/project2/show').par, 'Candadoajustes', 0))"
+        getattr(sal.par, 'fontcolor' + ch).expr = "op('ui_lib').module.chip_tinta(%d)" % k
+    sal.store('tipo', 'TAB')
+    sal.store('dato', 'show:hub:Salida')   # toca = abre AJUSTES > CONTROLES > NDI / Spout (pagina Salida del hub)
+    # FX CAMARA (2026-12-01): que FX de camara esta al aire (gris = ninguno · azul de ESCENA = hay uno). Antes un FX
+    # podia quedarse al aire sin que se notara (la escena salia con estelas y no se sabia de donde). Toca = pestana FX.
+    if hay_fx:
+        fc = texto(ui, 'btn_fxcam', x_sal - 200, yb, 190, hb, "'●  ' + op('ui_lib').module.fxcam_txt()", CTRL, 13, expr=True)
+        for k, ch in enumerate('rgb'):
+            getattr(fc.par, 'fontcolor' + ch).expr = "%g if op('ui_lib').module.fxcam() is not None else %g" % (
+                COL['ESCENA'][k], TXT2[k])
+        fc.store('tipo', 'TAB')
+        fc.store('dato', 'media:fx')
+    elif ui.op('btn_fxcam') is not None:
+        ui.op('btn_fxcam').destroy()
+    # FPS: texto verde a la velocidad del proyecto, ambar y rojo conforme baja (60 % o menos = rojo)
+    fps = "(1.0 / max(absTime.stepSeconds, 0.001))"
+    # CARGA (2026-12-01): ms de trabajo por cuadro (Perform CHOP 'msec') junto a los FPS. El color se pone ambar
+    # cuando el trabajo se acerca al presupuesto (1000 / cookRate) ANTES de que bajen los FPS.
+    pf = ui.op('perf_carga') or ui.create(performCHOP, 'perf_carga')
+    for n in ('fps', 'msec'):
+        setp(pf, [n], True)
+    pf.nodeX, pf.nodeY = -600, -900
+    if ui.op('_perf_prueba') is not None:
+        ui.op('_perf_prueba').destroy()
+    ms = "(op('perf_carga')['msec'].eval() if op('perf_carga') is not None and op('perf_carga')['msec'] is not None else 0.0)"
+    t3 = texto(ui, 'bar_fps', x_fps, yb, 136, hb, "str(int(round(%s))) + ' FPS  ·  ' + str(int(round(%s))) + ' ms'" % (fps, ms),
+               CTRL, 13, expr=True)
+    salud = ("min(max(0.0, min(1.0, (%s / project.cookRate - 0.6) / 0.35)), "
+             "max(0.0, min(1.0, (1.0 - %s * project.cookRate / 1000.0) / 0.3)))") % (fps, ms)
+    for k, ch in enumerate('rgb'):
+        getattr(t3.par, 'fontcolor' + ch).expr = '%g + (%g - %g) * %s' % (ROJO[k], COL['CAMARAS'][k], ROJO[k], salud)
+    # (antes aqui iba "Extras · libres": si el candado tambien bloquea los extras de las escenas. Es algo que se
+    #  elige una vez, no en show: quedo como opcion en AJUSTES > CONTROLES > Candado. 2026-11-30)
     cand = "bool(getattr(op('/project2/show').par, 'Modoshow', 0))"
-    b = texto(ui, 'btn_candadoaj', W - 4 * (BW + 10), H - TOP_H + 4, BW, TOP_H - 8,
-              "'PARAMETROS EXTRAS' + chr(10) + ('BLOQUEADOS' if %s else 'LIBRES')" % caj, (0.25, 0.25, 0.27), 13, expr=True)
-    for k, (on, off) in enumerate(((0.85, 0.25), (0.45, 0.25), (0.10, 0.27))):
-        getattr(b.par, 'bgcolor' + 'rgb'[k]).expr = '(%g if %s else %g) * (1.0 if %s else 0.45)' % (on, caj, off, cand)
-    b.store('tipo', 'CANDADOAJ')
-    b.store('dato', '')
-    # MODO SHOW (candado): rojo = puesto (setup_modo_show.py)
-    b = texto(ui, 'btn_modoshow', W - 3 * (BW + 10), H - TOP_H + 4, BW, TOP_H - 8,
-              "'MODO SHOW  ·  CANDADO' if %s else 'MODO SHOW'" % cand, (0.25, 0.25, 0.27), 15, expr=True)
-    for k, (on, off) in enumerate(((0.80, 0.25), (0.10, 0.25), (0.10, 0.27))):
-        getattr(b.par, 'bgcolor' + 'rgb'[k]).expr = '%g if %s else %g' % (on, cand, off)
+    if ui.op('btn_candadoaj') is not None:
+        ui.op('btn_candadoaj').destroy()
+    # MODO SHOW (candado, setup_modo_show.py): naranja = puesto
+    b = texto(ui, 'btn_modoshow', xr + (BW + 8), yb, BW, hb,
+              "'MODO SHOW  ·  ACTIVO' if %s else 'MODO SHOW'" % cand, CTRL, 13, expr=True, negrita=True)
+    pintar(b, cand, AMBAR, tinta_on=BG, tinta_off=TXT)
     b.store('tipo', 'MODOSHOW')
     b.store('dato', '')
-    b = texto(ui, 'btn_thumbs', W - 2 * (BW + 10), H - TOP_H + 4, BW, TOP_H - 8, 'ACTUALIZAR THUMBS', (0.25, 0.25, 0.27), 15)
+    b = texto(ui, 'btn_thumbs', xr + 2 * (BW + 8), yb, BW, hb, 'Actualizar thumbs', CTRL, 13)
     for k, ch in enumerate('rgb'):          # apagado con candado: no hace nada
-        getattr(b.par, 'bgcolor' + ch).expr = '%g if %s else %g' % (0.10, cand, (0.25, 0.25, 0.27)[k])
+        getattr(b.par, 'fontcolor' + ch).expr = '%g if %s else %g' % (TXT2[k] * 0.5, cand, TXT[k])
     b.store('tipo', 'THUMBS')
     b.store('dato', '')
-    b = texto(ui, 'btn_resetfb', W - (BW + 10), H - TOP_H + 4, BW, TOP_H - 8, 'RESET FEEDBACK', (0.55, 0.12, 0.12), 15)
+    b = texto(ui, 'btn_resetfb', xr + 3 * (BW + 8), yb, BW, hb, 'Reset feedback', CTRL, 13, tinta=ROJO)
     b.store('tipo', 'RESETFB')
     b.store('dato', '')
     top = H - TOP_H - GAP
@@ -683,7 +998,7 @@ def build():
     # VISUAL
     vis = "op('ui_lib').module.activo('VISUAL')"
     cv = cw * 2 + GAP if solo else cw
-    texto(ui, 'tit_visual', x1, top - TITLE_H, cv, TITLE_H, 'VISUAL', tuple(c * 0.55 for c in COL['VISUAL']), 20)
+    titulo_col(ui, 'tit_visual', x1, top - TITLE_H, cv, TITLE_H, 'VISUAL', COL['VISUAL'])
     contenido(ui, 'VISUAL', x1, y0, cv, vis, 'Visual', "op('/project2/master_visuales')", None,
               "'VISUAL  ·  ' + op('ui_lib').module.nombre(%s)" % vis)
     tabs = []
@@ -691,8 +1006,8 @@ def build():
         # ESCENA / FX / CAMARAS
         esc = "op('ui_lib').module.activo('ESCENA')"
         fx = "op('ui_lib').module.activo('FX')"
-        texto(ui, 'tit_escena', x2, top - TITLE_H, cw, TITLE_H, 'ESCENA', tuple(c * 0.55 for c in COL['ESCENA']), 20)
-        tabs = ([('fx', 'FX')] if hay_fx else []) + [('escena', 'ESCENA'), ('cams', 'CAMARAS')]
+        titulo_col(ui, 'tit_escena', x2, top - TITLE_H, cw, TITLE_H, 'ESCENA', COL['ESCENA'])
+        tabs = [('escena', 'ESCENA')] + ([('fx', 'FX')] if hay_fx else []) + [('cams', 'CAMARAS')]     # CH9 escenas, luego CH10 FX
         pestanas(ui, 'media', x2, top - TITLE_H - TAB_H - 4, cw, tabs, COL['ESCENA'])
         contenido(ui, 'ESCENA', x2, y0, cw, esc, 'Layout', "op('%s/master_video')" % ESC, 'tab_media_escena',
                   "op('ui_lib').module.tipo_escena(%s) + '  ·  ' + op('ui_lib').module.nombre(%s)" % (esc, esc))
@@ -702,28 +1017,31 @@ def build():
         camaras(ui, x2, y0, cw, 'tab_media_cams')
     # SHOW
     hay_audio_vivo = getattr(R.op('show').par, 'Autonivel', None) is not None      # setup_audio_global.py
-    # titulo de SHOW = estado de la salida NDI (rojo si esta apagada o nadie la recibe)
-    nd = "op('ui_lib').module.ndi_estado()"
-    ts = texto(ui, 'tit_show', x3, top - TITLE_H, cw, TITLE_H, "'SHOW   ·   ' + (%s[0] or 'salida final')" % nd,
-               tuple(c * 0.55 for c in COL['SHOW']), 20, expr=True)
-    for k, ch in enumerate('rgb'):
-        getattr(ts.par, 'bgcolor' + ch).expr = '%g if %s[1] else %g' % (COL['SHOW'][k] * 0.55, nd, (0.85, 0.10, 0.10)[k])
+    # el estado de la salida vive en la pastilla de la barra (btn_salida), no en el titulo
+    titulo_col(ui, 'tit_show', x3, top - TITLE_H, cw, TITLE_H, 'SHOW', COL['SHOW'])
     pestanas(ui, 'show', x3, top - TITLE_H - TAB_H - 4, cw,
              [('hub', 'CONTROLES')] + ([('audio', 'AUDIO EN VIVO')] if hay_audio_vivo else [])
              + ([('piloto', 'PILOTO')] if hay_piloto else [])
-             + [(k, l) for k, l, _ in FX_GLOBALES], COL['SHOW'])
+             + ([('fxg', 'FX GLOBALES')] if FX_GLOBALES else []), COL['SHOW'])
     w_expr, h_expr = _preview_expr(cw)
     cont_show = imagen(ui, 'prev_show', x3, y0 - (PREV_H - 8), cw, PREV_H - 8, "op('/project1/ndiout1')")
     _bind_preview_dims(cont_show, x3, y0, cw, w_expr, h_expr)
     ys = y0 - PREV_H - 6
     # emergencia, siempre a la vista: BLACKOUT (fundido de 0.8 s a negro; otro toque regresa)
     negro = "(op('/project2/show').par.Master < 0.5)"
-    b = texto(ui, 'btn_blackout', x3, ys - 46, cw, 46, "'EN NEGRO  ·  TOCA PARA VOLVER' if %s else 'BLACKOUT'" % negro,
-              (0.45, 0.10, 0.10), 17, expr=True)
-    b.par.bgcolorr.expr = '0.95 if %s else 0.45' % negro
+    # boton destructivo: en reposo rojo apagado con letra roja; en negro, rojo lleno (imposible no verlo)
+    wbo = int(cw * 0.6)                 # BLACKOUT 60 % · MASTER 40 % en la misma fila (2026-11-30)
+    b = texto(ui, 'btn_blackout', x3, ys - 46, wbo - 4, 46, "'En negro  ·  toca para volver' if %s else 'BLACKOUT'" % negro,
+              CTRL, 16, expr=True, negrita=True)
+    pintar(b, negro, ROJO, off=(0.26, 0.09, 0.08), tinta_on=(1.0, 1.0, 1.0), tinta_off=ROJO)
     b.store('tipo', 'BLACKOUT')
     b.store('dato', '')
+    barra_master(ui, x3 + wbo, ys - 46, cw - wbo, 46)
     ys -= 52
+    # lugares libres para los ui.py de modulos: la columna SHOW debajo de BLACKOUT y la barra a la izquierda
+    # de los chips (un modulo que pone algo en la barra lo pone ahi y mueve barra_x a su izquierda)
+    ui.store('show_area', [x3, GAP, cw, ys - GAP])
+    ui.store('barra_x', x_pil if hay_piloto else x_sal)
     # AUDIO EN VIVO: onda y bandas + lo que se toca por track (Autonivel · Reaccion · Suavizado · Gain)
     if hay_audio_vivo:
         a1 = panel(ui, opviewerCOMP, 'onda_vivo', x3, ys - 120, cw, 116)
@@ -732,7 +1050,9 @@ def build():
         setp(a2, ['opviewer'], "op('/project2/audio/master_audio')", expr=True)
         ya = ys - 200 - 14
         bloques = []
-        grupos = [('reaccion', 'Sepreaccion Autonivel Reaccion Suavizado', 4), ('nivel', 'Sepnivel Audiogain*', 2)]
+        # menos es mas (2026-11-30): en EN VIVO solo lo que se toca en show (Gain + golpes / tempo de ui_envivo_bpm).
+        # Autonivel · Reaccion · Suavizado se dejan en el soundcheck: AJUSTES > CONTROLES > Audio.
+        grupos = [('nivel', 'Sepnivel Audiogain*', 2)]
         if getattr(R.op('show').par, 'Golpesens', None) is not None:       # Paleta Audio (si el show la tiene)
             grupos.append(('golpes', 'Sepgolpes Golpesens', 2))
         for clave, scope, filas in grupos:
@@ -753,21 +1073,21 @@ def build():
         pl = "op('/project2/show/piloto')"
         e1 = texto(ui, 'piloto_estado', x3, ys - 40, cw - 150, 40,
                    "'AL AIRE: ' + str(%s.fetch('ahora_txt', '-', search=False)) + '   ·   ' + op('/project2/show/piloto/piloto_lib').module.estado_txt()" % pl,
-                   (0.10, 0.30, 0.18), 15, expr=True)
+                   SUP, 14, expr=True, negrita=True)
         e2 = texto(ui, 'piloto_vigia', x3, ys - 74, cw - 150, 30,
-                   "'VIGIA: ' + str(%s.fetch('vigia_txt', '-', search=False))" % pl, (0.12, 0.12, 0.13), 13, expr=True)
-        b = texto(ui, 'btn_piloto_sig', x3 + cw - 144, ys - 74, 144, 74, 'SIGUIENTE', (0.10, 0.40, 0.25), 16)
+                   "'VIGIA: ' + str(%s.fetch('vigia_txt', '-', search=False))" % pl, SUP, 12, expr=True, tinta=TXT2)
+        b = texto(ui, 'btn_piloto_sig', x3 + cw - 144, ys - 74, 144, 74, 'Siguiente', CTRL, 15, tinta=COL['CAMARAS'], negrita=True)
         b.store('tipo', 'PILOTOSIG')
         b.store('dato', '')
         pp = panel(ui, parameterCOMP, 'par_show_piloto', x3, GAP, cw, ys - 84 - GAP)
         setp(pp, ['op'], "op('/project2/show')", expr=True)
-        setp(pp, ['pagescope'], 'Piloto Vigia')
+        setp(pp, ['pagescope'], 'Piloto Repertorio Vigia')
         setp(pp, ['pagenames'], True)
         setp(pp, ['builtin'], False)
         setp(pp, ['custom'], True)
         setp(pp, ['header'], False)
         tagear('tab_show_piloto', [e1, e2, b, pp])
-    for k, opx, pag, alto in (('hub', "op('/project2/show')", '*', ys - 200),) + tuple((k, "op('%s')" % r, '*', ys) for k, _, r in FX_GLOBALES):
+    for k, opx, pag, alto in (('hub', "op('/project2/show')", '*', ys - 200),):
         pc = panel(ui, parameterCOMP, 'par_show_' + k, x3, GAP, cw, alto - GAP)
         setp(pc, ['op'], opx, expr=True)
         setp(pc, ['pagescope'], pag)
@@ -778,6 +1098,61 @@ def build():
         pc.tags.add('tab_show_' + k)
         pc.store('h_con', alto - GAP)
         pc.store('h_sin', ys - GAP)
+    # CONTROLES: el hub tiene muchas paginas y las pestanas nativas de TD no parten renglon (se salen por la
+    # derecha y no se llega a las ultimas). Selector propio en filas de 5 encima del panel; el panel ensena una.
+    hubp = ui.op('par_show_hub')
+    try:
+        _cfg = json.load(open(project.folder + '/proyecto.json', encoding='utf-8'))
+    except Exception:
+        _cfg = {}
+    _logo = bool(_cfg.get('logo', False) or _cfg.get('modulos', {}).get('logo', False))
+    pags = [g.name for g in R.op('show').customPages if not g.name.startswith(HUB_FUERA)
+            and (not HUB_SOLO or g.name.startswith(HUB_SOLO)) and (g.name != 'Logo' or _logo)]
+    alcance = lambda n: "'%s'" % n if ' ' in n else n
+    if pags:
+        # filas: titulo de grupo (18 px) + sus botones de 5 en 5 (28 px)
+        grupos = []
+        usados = []
+        for tit, nombres in HUB_GRUPOS:
+            g = [n for n in nombres if n in pags]
+            usados += g
+            grupos.append([tit, g])
+        grupos[-1][1] += [n for n in pags if n not in usados]
+        grupos = [g for g in grupos if g[1]]
+        filas = []                                  # (tipo, contenido) de arriba a abajo
+        for tit, g in grupos:
+            filas.append(('t', tit))
+            for k in range(0, len(g), 5):
+                filas.append(('b', g[k:k + 5]))
+        alto_f = {'t': 18, 'b': 28}
+        alto_sel = sum(alto_f[t] for t, _ in filas) + 4
+        for clave in ('h_con', 'h_sin'):
+            hubp.store(clave, hubp.fetch(clave) - alto_sel)
+        hubp.par.h = hubp.fetch('h_con')
+        setp(hubp, ['pagenames'], False)
+        setp(hubp, ['parscope'], '* ^Master ^Sepmaster')    # Master vive junto a BLACKOUT (barra MASTER), no en Correccion
+        elegida = ui.fetch('hub_pag', None, search=False)
+        setp(hubp, ['pagescope'], elegida if elegida in [alcance(n) for n in pags] else alcance(pags[0]))
+        bw = cw // 5
+        off = alto_sel                              # distancia desde el borde de arriba del panel hacia arriba
+        i = 0
+        for tipo, cont in filas:
+            off -= alto_f[tipo]
+            if tipo == 't':
+                t = texto(ui, 'lab_hubgrupo_%d' % i, x3, 0, cw, 18, cont, BG, 10, tinta=TXT2)
+                t.par.y.expr = "op('par_show_hub').par.y + op('par_show_hub').par.h + %d" % off
+                setp(t, ['alignx'], 'left')
+                t.tags.add('tab_show_hub')
+                i += 1
+                continue
+            for c, n in enumerate(cont):
+                b = texto(ui, 'btn_hubpag_%d' % i, x3 + c * bw, 0, bw - 2, 26, HUB_ETIQUETA.get(n, n), CTRL, 12, tinta=TXT2)
+                b.par.y.expr = "op('par_show_hub').par.y + op('par_show_hub').par.h + %d" % off
+                pintar(b, "op('par_show_hub').par.pagescope.eval() == %r" % alcance(n), SEL, tinta_on=(1.0, 1.0, 1.0))
+                b.store('tipo', 'HUBPAG')
+                b.store('dato', alcance(n))
+                b.tags.add('tab_show_hub')
+                i += 1
     w1 = panel(ui, opviewerCOMP, 'onda', x3, ys - 120, cw, 116)
     setp(w1, ['opviewer'], "op('/project2/audio/audio_gain')", expr=True)
     w2 = panel(ui, opviewerCOMP, 'bandas', x3, ys - 196, cw, 72)
@@ -788,8 +1163,19 @@ def build():
     vx.par.pars = 'Vermonitor'
     vx.par.valuechange = True
     vx.text = chr(10).join(['def onValueChange(par, prev):', "    op('ui_lib').module.ondas()", '    return', ''])
+    sc = ui.create(parameterexecuteDAT, 'seguir_canal')
+    sc.par.op = '/project2/switch2'
+    sc.par.pars = 'index'
+    sc.par.valuechange = True
+    sc.text = chr(10).join(['def onValueChange(par, prev):', "    op('ui_lib').module.seguir_canal('visual')", '    return', ''])
+    for nom, o, p, g in (('seguir_canal_fx', '/project2/switch23', 'index', 'fx'), ('seguir_canal_escena', ESC, 'Modoescena', 'escena')):
+        x = ui.create(parameterexecuteDAT, nom)
+        x.par.op = o
+        x.par.pars = p
+        x.par.valuechange = True
+        x.text = chr(10).join(['def onValueChange(par, prev):', "    op('ui_lib').module.seguir_canal(%r)" % g, '    return', ''])
     px = ui.create(panelexecuteDAT, 'th_click')
-    px.par.panels = 'th_*/img_p btn_*'     # el click lo recibe la imagen, no el marco
+    px.par.panels = 'th_*/img_p btn_* bar_cancion bar_sigue *_panel/btn_*'     # el click lo recibe la imagen, no el marco; *_panel = modulos; la cancion abre el Setlist
     px.par.panelvalue = 'lselect'
     px.par.offtoon = True
     px.par.ontooff = False
@@ -843,7 +1229,10 @@ def respaldo_ui_vieja():
     return out
 
 
+_L = globals().get('_log') or (lambda t: None)     # rastro en control/armar_log.txt (desde armar.py)
+_L('     ui: build')
 ui, secs = build()
+_L('     ui: perform')
 if R.fetch('tdvj_ui_pendiente', False, search=False):      # la UI ya esta al dia: cancela la recarga pendiente
     R.unstore('tdvj_ui_pendiente')
 w = perform(ui)
@@ -851,11 +1240,102 @@ print('[ok] %s · pestanas centro: %s' % (ui.path, [t[1] for t in secs]))
 print('[ok] UI vieja al respaldo:', respaldo_ui_vieja())
 
 # Pestanas de thumbs por canal del Beatstep (BANCOS de ui_bancos.py): van encima de lo construido arriba
+_L('     ui: ui_bancos')
 _p = project.folder + '/builders/herramientas/ui_bancos.py'
 if os.path.exists(_p):
     exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
 
 # UI de los modulos instalados (p.ej. led_salida: pestana SALIDA LED + chip). modulos/modulos.py
+_L('     ui: modulos')
 _p = project.folder + '/modulos/modulos.py'
 if os.path.exists(_p):
     exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p, ACCION='ui'))
+
+# FX GLOBALES: cadena FEEDBACK -> CIRCUIT B. -> VVEB con ON y A/B (necesita setup_fx_globales.py)
+_L('     ui: ui_fx_globales')
+_p = project.folder + '/builders/herramientas/ui_fx_globales.py'
+if FX_GLOBALES and os.path.exists(_p):
+    exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
+
+# boton GUARDAR en la barra + Ctrl+S desde la UI (despues de los chips de los modulos)
+_L('     ui: ui_guardar')
+_p = project.folder + '/builders/herramientas/ui_guardar.py'
+if os.path.exists(_p):
+    exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
+
+# AUDIO EN VIVO: barras verticales (boton BARRAS / ONDA)
+_L('     ui: ui_barras_audio')
+_p = project.folder + '/builders/herramientas/ui_barras_audio.py'
+if os.path.exists(_p):
+    exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
+
+# pestana SALIDA (si esta el modulo led_salida): OUTPUT al otro monitor + PANTALLA / TEST PATTERN
+_L('     ui: ui_salida')
+_p = project.folder + '/builders/herramientas/ui_salida.py'
+if os.path.exists(_p):
+    exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
+
+# EN VIVO: tempo y golpes · columna SHOW en pestanas (EN VIVO · [VIDEOS] · FX GLOBALES · AJUSTES): al ultimo, ya con todo armado
+_L('     ui: ui_envivo_bpm')
+_p = project.folder + '/builders/herramientas/ui_envivo_bpm.py'
+if os.path.exists(_p):
+    exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
+# EN VIVO: LA PISTA (transporte + linea de tiempo con marcas por cancion; motor en setup_audio_pista.py)
+_L('     ui: ui_pista')
+_p = project.folder + '/builders/herramientas/ui_pista.py'
+if os.path.exists(_p):
+    exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
+# pestana MEZCLA (visual de fondo + CCTV arriba, de un toque; de ACHAL). Antes de ui_orden_show: ahi sale su pestana
+_L('     ui: ui_mezcla')
+_p = project.folder + '/builders/herramientas/ui_mezcla.py'
+if os.path.exists(_p) and op('/project1/blend_vis_esc/mezcla_lib') is not None:
+    exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
+_L('     ui: ui_orden_show')
+_p = project.folder + '/builders/herramientas/ui_orden_show.py'
+if os.path.exists(_p):
+    exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
+# paneles de parametros de VISUAL / ESCENA / FX dibujados por shader (tema Google, ui_panel_gl.py); el de TD queda escondido
+_L('     ui: ui_panel_gl')
+_p = project.folder + '/builders/herramientas/ui_panel_gl.py'
+if os.path.exists(_p):
+    exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
+# LOS 5 SLIDERS EN VIVO: barritas al pie de cada preview (slider + lo que suma el audio)
+_L('     ui: ui_sliders_vivo')
+_p = project.folder + '/builders/herramientas/ui_sliders_vivo.py'
+if os.path.exists(_p):
+    exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
+# DESHACER: Ctrl+Z / Ctrl+Y + boton en la barra (historial propio de parametros)
+_L('     ui: ui_deshacer')
+_p = project.folder + '/builders/herramientas/ui_deshacer.py'
+if os.path.exists(_p):
+    exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
+# CONTROLES EN VIVO: pastillas MIX / XL / BEATSTEP en la barra (llega senal o no esta conectado)
+_L('     ui: ui_control_vivo')
+_p = project.folder + '/builders/herramientas/ui_control_vivo.py'
+if os.path.exists(_p):
+    exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
+# CHECK PRE-SHOW: boton en la barra + hoja con el semaforo (control/preshow_check.py)
+_L('     ui: ui_preshow')
+_p = project.folder + '/builders/herramientas/ui_preshow.py'
+if os.path.exists(_p):
+    exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
+# barra de arriba: al ultimo, ya con los botones y pastillas de todos los modulos (nada encimado)
+_L('     ui: ui_barra')
+_p = project.folder + '/builders/herramientas/ui_barra.py'
+if os.path.exists(_p):
+    exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
+
+# Stream Deck + XL: lo que ensena la UI -> control/xl_datos.json (control/gen_companion_xl.py arma el XL como su espejo)
+_p = project.folder + '/control/xl_exportar.py'
+if os.path.exists(_p):
+    try:
+        exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
+    except Exception as _e:
+        print('[aviso] xl_exportar:', _e)
+# al final, ya con los botones de los modulos: pestanas como al abrir (una sola encendida por grupo)
+try:
+    ui.op('ui_lib').module.tab('show', 'audio' if ui.op('btn_show4_audio') is not None else 'hub')
+    if not solo_visuales():
+        ui.op('ui_lib').module.tab('media', 'escena')
+except Exception as e:
+    print('[aviso] pestanas al abrir:', e)

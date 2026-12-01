@@ -70,13 +70,13 @@ if RESTAURAR:
     for p, (x, y, c) in json.load(open(CTRL + 'ordenar_project1_respaldo.json', encoding='utf-8')).items():
         if op(p) is not None:
             op(p).nodeX, op(p).nodeY, op(p).color = x, y, tuple(c)
-    for a in [o for o in P1.children if o.OPType == 'annotateCOMP' and o.name.startswith('zona_')]:
+    for a in [o for o in P1.children if o.type == 'annotate' and o.name.startswith('zona_')]:
         a.destroy()
     print('[ok] /project1 restaurado')
 else:
     dump(P2, CTRL + 'plantilla_project2.json')
     dump(P1, CTRL + 'ordenar_project1_respaldo.json')
-    for a in [o for o in P1.children if o.OPType == 'annotateCOMP' and o.name.startswith('zona_')]:
+    for a in [o for o in P1.children if o.type == 'annotate' and o.name.startswith('zona_')]:
         a.destroy()
     hecho = set()
     y = 0
@@ -112,7 +112,7 @@ else:
     if au:
         yb = poner_cols([au], 0, y, COL['audio'], '4 AUDIO  ·  archivo / en vivo -> audio_fuente -> audio_gain -> switch6 -> audioAnalysis -> null4 (AUDIO_SOURCE)')
         y = yb - DY - GAP
-    resto = [o for o in P1.children if o not in hecho and o.OPType != 'annotateCOMP']
+    resto = [o for o in P1.children if o not in hecho and o.type != 'annotate']
     if resto:
         poner_cols([resto[k:k + 6] for k in range(0, len(resto), 6)], 0, y, COL['otros'], '5 OTROS')
     print('[ok] plantilla de /project2 guardada en control/plantilla_project2.json (%d nodos)' % len(P2.children))

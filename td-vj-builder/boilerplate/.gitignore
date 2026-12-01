@@ -1,0 +1,35 @@
+# Plantilla BOILERPLATE_TD: en git va lo que es texto (scripts, shaders, json, md).
+# El .toe y los medios se quedan en Google Drive.
+
+# Archivos de TouchDesigner (binarios, se guardan numerados en Drive)
+*.toe
+*.toe.bak
+CrashAutoSave*
+Backup/
+
+# Medios pesados
+*.mov
+*.mp4
+*.wav
+*.aif
+*.jpg
+*.jpeg
+*.png
+*.exr
+renders/
+exports/
+VIDEOS_ARTISTA/
+
+# Secretos y basura
+*.token
+.env
+__pycache__/
+*.pyc
+desktop.ini
+.DS_Store
+
+# Logs que cambian en cada corrida
+control/*_log.txt
+control/*_log.csv
+control/soak_log.csv
+control/preshow_reporte.txt

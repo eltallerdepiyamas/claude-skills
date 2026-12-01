@@ -129,7 +129,7 @@ def escenas(scene, x=None, y=None, hecho=None, caja=True):
             xf += o.nodeWidth + DX
     xb = xf - 2 * DX
     if caja:
-        for a in [o for o in scene.children if o.OPType == 'annotateCOMP' and o.name.startswith('zona_3_')]:
+        for a in [o for o in scene.children if o.type == 'annotate' and o.name.startswith('zona_3_')]:
             a.destroy()
         _caja(scene, '3 ESCENAS  ·  hacia abajo: MULTIVIEW (azul) · SPLITSCREEN (naranja) · SINGLE SHOT (amarillo) -> blend_switch -> master_video',
               x, y, xb + 2 * DX, y1, AZUL)
@@ -137,11 +137,11 @@ def escenas(scene, x=None, y=None, hecho=None, caja=True):
 
 
 def acomodar(scene):
-    for a in [o for o in scene.children if o.OPType == 'annotateCOMP']:
+    for a in [o for o in scene.children if o.type == 'annotate']:
         if a.name.startswith('zona_') or (re.match(r'annotate\d+$', a.name) and a.par.Titletext.eval().startswith(VIEJOS)):
             a.destroy()
     hecho, y = set(), 0
-    kids = [o for o in scene.children if o.OPType != 'annotateCOMP']
+    kids = [o for o in scene.children if o.type != 'annotate']
     # DAT acoplados (shader / info de un GLSL): se esconden bajo su nodo
     acoplados = [o for o in kids if o.dock is not None and o.dock.parent() == scene and o.dock.family != 'DAT']
     for o in acoplados:

@@ -4,12 +4,15 @@ entradas.py — las fuentes de cada camara de escena_modular, ordenadas y con UN
 Cada camara N (1..6) queda igual:
 
     camN_solido (Constant, color del album) ─┐
-    camN_stock  (Movie File In)            ──┼─> CAM_N (Switch: 0 solido · 1 stock · 2 en vivo) ─> SLOT_x
-    camN_vivo   (Video Device In)          ──┘
+    camN_stock  (Movie File In)            ──┤
+    camN_vivo   (Video Device In)          ──┼─> CAM_N (Switch: 0 solido · 1 stock · 2 en vivo · 3 visual) ─> SLOT_x
+    camN_visual (Select de master_visuales)──┘
 
 Pestana Camaras de escena_modular:
-  - Fuente          (Solidos / Stock / En vivo)  -> todas las camaras a la vez.
-  - Fuente 1..6     (Global / Solido / Stock / En vivo) -> una camara distinta a las demas.
+  - Fuente          (Solidos / Stock / En vivo / Visual)  -> todas las camaras a la vez.
+  - Fuente 1..6     (Global / Solido / Stock / En vivo / Visual) -> una camara distinta a las demas.
+  - Visual = lo que esta al aire en la columna VISUAL (master_visuales, antes de los FX). No hace loop:
+    la escena va despues de los visuales.
   - Vivo prendido   -> deja abiertas las capturadoras aunque no se usen (prenderlo ANTES del show
                        para que el cambio a En vivo sea inmediato). Apagado: cada capturadora se abre
                        solo cuando su camara esta en En vivo.
@@ -29,13 +32,14 @@ import paleta
 
 N_CAMS = 6
 TAG = 'tdvj_entrada'
-MODOS = ['solido', 'stock', 'vivo']
-MODOS_LBL = ['Solidos', 'Stock', 'En vivo']
+MODOS = ['solido', 'stock', 'vivo', 'visual']
+MODOS_LBL = ['Solidos', 'Stock', 'En vivo', 'Visual']
+VISUAL_TOP = '/project2/master_visuales'
 RESPALDO = '/project2/_respaldo'
 SOBRAN = ('select', 'select4', 'select6', 'select7', 'select8', 'switch4', 'base1')
 
 # geometria de la zona (filas = camaras)
-X_SOLIDO, X_STOCK, X_VIVO, X_CAM, X_SLOT = -2050, -1800, -1550, -1250, -1000
+X_SOLIDO, X_STOCK, X_VIVO, X_VISUAL, X_CAM, X_SLOT = -2300, -2050, -1800, -1550, -1250, -1000
 Y0, DY = 1000, -230
 VERDE = (0.13, 0.70, 0.35)
 
@@ -53,14 +57,16 @@ def _modo_expr(i):
 def _pars(scene):
     pg = next((p for p in scene.customPages if p.name == 'Camaras'), None) or scene.appendCustomPage('Camaras')
     if not hasattr(scene.par, 'Fuente'):
-        p = pg.appendMenu('Fuente', label='Fuente (todas)')[0]
-        p.menuNames, p.menuLabels = MODOS, MODOS_LBL
-        p.val = 'stock'
+        pg.appendMenu('Fuente', label='Fuente (todas)')
+        scene.par.Fuente.menuNames, scene.par.Fuente.menuLabels = MODOS, MODOS_LBL
+        scene.par.Fuente = 'stock'
+    scene.par.Fuente.menuNames, scene.par.Fuente.menuLabels = MODOS, MODOS_LBL      # menus viejos ganan 'Visual'
     for i in range(1, N_CAMS + 1):
         if not hasattr(scene.par, 'Fuente%d' % i):
-            p = pg.appendMenu('Fuente%d' % i, label='Fuente Cam %d' % i)[0]
-            p.menuNames, p.menuLabels = ['global'] + MODOS, ['Global'] + MODOS_LBL
-            p.val = 'global'
+            pg.appendMenu('Fuente%d' % i, label='Fuente Cam %d' % i)
+            getattr(scene.par, 'Fuente%d' % i).val = 'global'
+        p = getattr(scene.par, 'Fuente%d' % i)
+        p.menuNames, p.menuLabels = ['global'] + MODOS, ['Global'] + MODOS_LBL
     if not hasattr(scene.par, 'Vivoprendido'):
         pg.appendToggle('Vivoprendido', label='Vivo prendido')
         scene.par.Vivoprendido = False
@@ -121,8 +127,10 @@ def _fuente(scene, i, kind, tipo, stock_file=None):
         o.par.outputresolution = 'custom'
         o.par.resolutionw.expr = 'parent().par.W'
         o.par.resolutionh.expr = 'parent().par.H'
-    if kind == 'vivo':
+    if kind == 'vivo' and 'Hay%d' % i not in (o.par.active.expr or ''):    # setup_devices_camaras.py pone su expr con Hay{N}
         o.par.active.expr = 'parent().par.Vivoprendido or %s == %r' % (_modo_expr(i), 'vivo')
+    if kind == 'visual':
+        o.par.top = VISUAL_TOP
     return o
 
 
@@ -150,7 +158,8 @@ def ensure(scene, legado=True):
         y = Y0 + (i - 1) * DY
         fuentes = [_fuente(scene, i, 'solido', constantTOP),
                    _fuente(scene, i, 'stock', moviefileinTOP, stock2 if i == 2 else None),
-                   _fuente(scene, i, 'vivo', videodeviceinTOP)]
+                   _fuente(scene, i, 'vivo', videodeviceinTOP),
+                   _fuente(scene, i, 'visual', selectTOP)]
         viejo = scene.op('cam%d_cc' % i)
         if viejo is not None:
             viejo.destroy()
@@ -166,10 +175,10 @@ def ensure(scene, legado=True):
         cam.par.index.expr = '%r.index(%s)' % (MODOS, _modo_expr(i))
         cam.tags.add(TAG)
         _cc(scene, i, cam)
-        for o, x in zip(fuentes + [cam], (X_SOLIDO, X_STOCK, X_VIVO, X_CAM)):
+        for o, x in zip(fuentes + [cam], (X_SOLIDO, X_STOCK, X_VIVO, X_VISUAL, X_CAM)):
             o.nodeX, o.nodeY = x, y
             o.color = VERDE
-        cam.comment = 'Cam %d: 0 solido · 1 stock · 2 en vivo (pestana Camaras -> Fuente)' % i
+        cam.comment = 'Cam %d: 0 solido · 1 stock · 2 en vivo · 3 visual (pestana Camaras -> Fuente)' % i
     for i in range(1, 6):
         s = scene.op('SLOT_%d' % i)
         if s is not None:
@@ -187,7 +196,7 @@ def _recuadro(scene):
     y1, y0 = Y0 + 200, Y0 + (N_CAMS - 1) * DY - 120
     a.nodeX, a.nodeY = x0, y0
     a.nodeWidth, a.nodeHeight = x1 - x0, y1 - y0
-    for pn, v in (('Titletext', 'ENTRADAS  ·  solido · stock · en vivo  ->  CAM_N  ->  SLOT_N   (pestana Camaras -> Fuente)'),
+    for pn, v in (('Titletext', 'ENTRADAS  ·  solido · stock · en vivo · visual  ->  CAM_N  ->  SLOT_N   (pestana Camaras -> Fuente)'),
                   ('Bodytext', '')):
         if hasattr(a.par, pn):
             setattr(a.par, pn, v)

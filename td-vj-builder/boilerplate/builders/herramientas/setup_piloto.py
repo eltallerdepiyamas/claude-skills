@@ -4,19 +4,58 @@
 #                          · piloto_pulsos (Siguiente) · piloto_perform (FPS/memoria) · vigia_res (salida 64x36)
 #   /project2: piloto_b (switch que prepara lo que entra) + piloto_cross (fundido) entre switch2 y level1.
 # Idempotente: conserva los valores que ya tengas. armar.py lo corre. Apagado por default (Pilotoauto).
+import ast
 R = op('/project2')
 S = R.op('show')
+
+# pagina de cada parametro (pestanas de la UI: PILOTO / REPERTORIO / VIGIA). Si un parametro esta en otra
+# pagina (instalacion vieja), se vuelve a crear en la suya con el mismo valor.
+REPERTORIO = ('Pilotologo', 'Pilotoorden', 'Pilotoexcluir', 'Pilotoderiva', 'Pilotoderivarango',
+              'Pilotoretomar', 'Pilotoregistro')
+GUARDADO = {}
+
+
+def _canales():
+    """Canales del piloto = los de BANCOS (ui_bancos.py), con su tipo de GRUPOS."""
+    src = open(project.folder + '/builders/herramientas/ui_bancos.py', encoding='utf-8').read()
+    asg = {n.targets[0].id: n.value for n in ast.parse(src).body
+           if isinstance(n, ast.Assign) and hasattr(n.targets[0], 'id')}
+    ev = lambda n: eval(compile(ast.Expression(n), 'ui_bancos', 'eval'), {'__builtins__': {}})   # admite [None] * 16
+    bancos = ev(asg['BANCOS']) if 'BANCOS' in asg else {}
+    grupos = ev(asg['GRUPOS']) if 'GRUPOS' in asg else {}
+    return [(c, grupos.get(c, '')) for c in sorted(bancos)]
+
+
+CANALES = _canales()
+for c, _ in CANALES:
+    REPERTORIO += ('Pilotoch%d' % c, 'Pilotopeso%d' % c)
 
 
 def pagina(n):
     return next((g for g in S.customPages if g.name == n), None) or S.appendCustomPage(n)
 
 
+def _mover(pg, n):
+    dest = pagina('Repertorio') if n in REPERTORIO else pg
+    p = getattr(S.par, n, None)
+    if p is not None and p.page.name != dest.name:
+        GUARDADO[n] = p.eval()
+        p.destroy()
+    return dest
+
+
+def _restaurar(n):
+    if n in GUARDADO:
+        getattr(S.par, n).val = GUARDADO.pop(n)
+
+
 def num(pg, n, label, v, lo, hi, entero=False):
+    pg = _mover(pg, n)
     if not hasattr(S.par, n):
         p = (pg.appendInt if entero else pg.appendFloat)(n, label=label)[0]
         p.default = v
         p.val = v
+    _restaurar(n)
     p = getattr(S.par, n)
     p.normMin, p.normMax = lo, hi
     p.clampMin, p.min = True, lo
@@ -24,19 +63,23 @@ def num(pg, n, label, v, lo, hi, entero=False):
 
 
 def tog(pg, n, label, v):
+    pg = _mover(pg, n)
     if not hasattr(S.par, n):
         p = pg.appendToggle(n, label=label)[0]
         p.default = v
         p.val = v
+    _restaurar(n)
     return getattr(S.par, n)
 
 
 def menu(pg, n, label, nombres, etiquetas, v):
+    pg = _mover(pg, n)
     if not hasattr(S.par, n):
         p = pg.appendMenu(n, label=label)[0]
         p.menuNames, p.menuLabels = nombres, etiquetas
         p.default = v
         p.val = v
+    _restaurar(n)
     return getattr(S.par, n)
 
 
@@ -53,20 +96,20 @@ num(pg, 'Pilotodropsens', 'Sensibilidad del drop', 0.5, 0.0, 1.0)
 tog(pg, 'Pilotoenkick', 'Cambiar en kick', True)
 menu(pg, 'Pilototransicion', 'Transicion', ['fundido', 'corte'], ['Fundido', 'Corte (en kick)'], 'fundido')
 num(pg, 'Pilototransdur', 'Duracion transicion (s)', 1.5, 0.0, 4.0)
-tog(pg, 'Pilotoch8', 'CH8 NUEVOS', True)
-num(pg, 'Pilotopeso8', 'Peso CH8', 1.0, 0.0, 3.0)
-tog(pg, 'Pilotoch9', 'CH9 OTROS', True)
-num(pg, 'Pilotopeso9', 'Peso CH9', 1.0, 0.0, 3.0)
-tog(pg, 'Pilotoch10', 'CH10 CIRCULARES', True)
-num(pg, 'Pilotopeso10', 'Peso CH10', 1.0, 0.0, 3.0)
-tog(pg, 'Pilotoch11', 'CH11 LOGOS', True)
-num(pg, 'Pilotopeso11', 'Peso CH11', 1.0, 0.0, 3.0)
-tog(pg, 'Pilotoch12', 'CH12 LOGOS 2', True)
-num(pg, 'Pilotopeso12', 'Peso CH12', 1.0, 0.0, 3.0)
+# un toggle + peso por canal de BANCOS; los canales que ya no estan en BANCOS se quitan (el piloto no los usa)
+for p in [p for p in S.customPars if p.name.startswith(('Pilotoch', 'Pilotopeso'))]:
+    k = p.name.replace('Pilotoch', '').replace('Pilotopeso', '')
+    if k.isdigit() and int(k) not in [c for c, _ in CANALES]:
+        p.destroy()
+for c, tipo in CANALES:
+    tog(pg, 'Pilotoch%d' % c, ('CH%d  %s' % (c, tipo)).strip(), True).label = ('CH%d  %s' % (c, tipo)).strip()
+    num(pg, 'Pilotopeso%d' % c, 'Peso CH%d' % c, 1.0, 0.0, 3.0).label = '      peso CH%d' % c
 num(pg, 'Pilotologo', 'Logo cada N cambios (0 = libre)', 4, 0, 12, entero=True)
 menu(pg, 'Pilotoorden', 'Orden', ['aleatorio', 'secuencia'], ['Aleatorio sin repetir', 'En secuencia'], 'aleatorio')
+pr = _mover(pg, 'Pilotoexcluir')
 if not hasattr(S.par, 'Pilotoexcluir'):
-    pg.appendStr('Pilotoexcluir', label='Excluir pads (ej. 9-4 10-12)')
+    pr.appendStr('Pilotoexcluir', label='Excluir pads (ej. 9-4 10-12)')
+_restaurar('Pilotoexcluir')
 tog(pg, 'Pilotoderiva', 'Deriva de sliders', True)
 num(pg, 'Pilotoderivarango', 'Rango de deriva (±)', 0.12, 0.0, 0.5)
 num(pg, 'Pilotoretomar', 'Retomar tras manual (s)', 20.0, 0.0, 300.0)
@@ -76,6 +119,45 @@ tog(pv, 'Vigia', 'Vigia de video', True)
 num(pv, 'Vigianegro', 'Umbral de negro (pico de brillo)', 0.05, 0.0, 0.3)
 num(pv, 'Vigiasat', 'Umbral de saturado (% de pantalla)', 0.6, 0.2, 1.0)
 num(pv, 'Vigiatol', 'Tolerancia (s)', 4.0, 1.0, 30.0)
+
+# --- secciones con titulo (regla de UI legible). Un parametro nuevo va en su seccion aqui.
+_ch = []
+for c, _ in CANALES:
+    _ch += ['Pilotoch%d' % c, 'Pilotopeso%d' % c]
+SECCIONES = {
+    'Piloto': [
+        ('Hencendido', 'ENCENDIDO', ['Pilotoauto', 'Pilotosiguiente', 'Pilotoquedarse']),
+        ('Hritmo', 'RITMO', ['Pilotoduracion', 'Pilotovariacion', 'Pilotominimo', 'Pilotodrop', 'Pilotodropsens', 'Pilotoenkick']),
+        ('Htransicion', 'TRANSICION', ['Pilototransicion', 'Pilototransdur']),
+    ],
+    'Repertorio': [
+        ('Hcanales', 'CANALES Y PESOS', _ch),
+        ('Hrepertorio', 'REPERTORIO', ['Pilotologo', 'Pilotoorden', 'Pilotoexcluir']),
+        ('Hderiva', 'DERIVA Y RETOMAR', ['Pilotoderiva', 'Pilotoderivarango', 'Pilotoretomar']),
+        ('Hregistro', 'REGISTRO', ['Pilotoregistro']),
+    ],
+    'Vigia': [
+        ('Hvigia', 'VIGIA DE VIDEO', ['Vigia', 'Vigianegro', 'Vigiasat', 'Vigiatol']),
+    ],
+}
+for nombre_pag, secs in SECCIONES.items():
+    g = pagina(nombre_pag)
+    orden = []
+    for hn, hl, pars in secs:
+        h = getattr(S.par, hn, None)
+        if h is not None and h.page.name != g.name:
+            h.destroy()
+        if not hasattr(S.par, hn):
+            g.appendHeader(hn, label=hl)
+        getattr(S.par, hn).label = hl
+        orden += [hn] + [n for n in pars if hasattr(S.par, n)]
+    g.sort(*(orden + [p.name for p in g.pars if p.name not in orden]))
+nombres = [g.name for g in S.customPages if g.name not in ('Repertorio', 'Vigia')]
+k = nombres.index('Piloto') + 1
+S.sortCustomPages(*(nombres[:k] + ['Repertorio', 'Vigia'] + nombres[k:]))
+pp = op('/project2/ui_perform/par_show_piloto')
+if pp is not None:
+    pp.par.pagescope = 'Piloto Repertorio Vigia'
 
 # --- COMP piloto dentro de show
 P = S.op('piloto') or S.create(baseCOMP, 'piloto')

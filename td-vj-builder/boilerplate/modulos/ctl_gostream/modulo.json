@@ -1,0 +1,11 @@
+{
+  "nombre": "ctl_gostream",
+  "version": "1.0",
+  "origen": "Boilerplate (2026-11-18) para OSEE GoStream Duet SDI",
+  "familia": "ctl",
+  "descripcion": "AUTOCORTE del switcher OSEE GoStream desde TD: cada N segundos (± variacion, opcional en el kick) elige la siguiente camara y aprieta su boton de la pagina SWITCHER de Companion por OSC (corte directo o PVW + AUTO). Pagina Switcher del hub. Necesita control/gostream.json (gen_companion_gostream.py).",
+  "requiere": [],
+  "detecta": "/project2/show/gostream",
+  "ui": null,
+  "opcional": []
+}

@@ -14,15 +14,23 @@ def pagina_de(idx):
     return None
 
 
+ESPERA = 2.5        # s despues del cambio: la pestana salta cuando ya acabo el fundido (no durante)
+
+
 def revisar():
     u = op('/project2/ui_perform')
     idx = int(op('/project2/switch2').par.index.eval())
-    if idx == me.fetch('ultimo', None, search=False):
+    if idx != me.fetch('ultimo', None, search=False):
+        me.store('ultimo', idx)                  # solo al CAMBIAR de visual: navegar a mano no se pelea
+        me.store('pend', (idx, absTime.seconds))
         return
-    me.store('ultimo', idx)                      # solo al CAMBIAR de visual: navegar a mano no se pelea
-    p = pagina_de(idx)
+    pend = me.fetch('pend', None, search=False)
+    if pend is None or absTime.seconds - pend[1] < ESPERA:
+        return
+    me.unstore('pend')
+    p = pagina_de(pend[0])
     if p is not None and p != u.fetch('pagina_visual', 0, search=False):
-        op('/project2/ui_perform/ui_lib').module.banco_set(p)
+        op('/project2/ui_perform/ui_lib').module.banco_set(p)    # los thumbs cargan uno por cuadro
 
 
 def onFrameEnd(frame):
@@ -45,4 +53,5 @@ else:
     lib = U.op('ui_lib')
     e.nodeX, e.nodeY = lib.nodeX, lib.nodeY - 150
     e.store('ultimo', None)
+    e.unstore('pend')
     print('[ok] seguir_aire: la pestana de thumbs sigue al visual al aire ·', e.path)

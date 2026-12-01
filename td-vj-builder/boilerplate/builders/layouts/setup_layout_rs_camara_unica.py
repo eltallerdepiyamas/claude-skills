@@ -25,12 +25,12 @@ CONFIG = dict(
         ('Frame',  'uFrame', 0.0, 1.0, 0.0),    # 1 intensidad: marco (Figura 0) / bloque de color (Figura 1-5)
         ('Drift',  'uDrift', 0.0, 1.0, 0.15),   # 2 velocidad: vaivén lento
         ('Zoom',   'uZoom',  1.0, 1.6, 1.05),   # 3 distorsión: acercamiento
-        ('Tint',   'uTint',  0.0, 1.0, 0.0),    # 4 color: duotono con el color del marco
+        ('Tint',   'uTint',  0.0, 1.0, 0.0, 'Teñir con el color'),    # 4 color: duotono con el color del marco
         ('Figura', 'uShape', 0.0, 5.0, 0.0),    # 5 firma: 0 pantalla completa · 1 círculo · 2 cuadrado ·
                                                 #          3 triángulo · 4 medio disco · 5 rombo
     ],
     extras=[
-        ('Hue',  'uHue',  0.0,  1.0,  0.0),     # color del marco / bloque (paleta del álbum)
+        ('Hue',  'uHue',  'paleta', None, 0, 'Color del marco'),   # menu con los colores de la paleta del show
         ('Size', 'uSize', 0.25, 0.48, 0.42),    # tamaño de la figura
     ],
     colors=[

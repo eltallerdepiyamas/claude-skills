@@ -1,0 +1,13 @@
+{
+  "nombre": "ia_recorte",
+  "version": "1.1",
+  "origen": "BOILERPLATE_TD (2026-12-01)",
+  "familia": "ia",
+  "descripcion": "Recorta al artista de la camara con IA (Robust Video Matting) sin pantalla verde, en un proceso aparte: si la IA truena, TD sigue. out1 = mascara, out2 = camara recortada. Pagina Recorte del show. Necesita _recursos_td/ia. Modo Automatico: la IA solo trabaja con su escena al aire. Trae la escena SILUETA (9-x, single cam). Solo Windows por ahora. Modelo GPL-3.0.",
+  "requiere": [],
+  "detecta": "/project2/ia_recorte",
+  "ui": null,
+  "opcional": [
+    "ia_profundidad"
+  ]
+}

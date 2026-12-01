@@ -18,6 +18,7 @@
 ORDEN = [
     'Dispositivos',
     'Resolucion',
+    'Salida',
     'Audio',
     'LUT',
     'MIDI',

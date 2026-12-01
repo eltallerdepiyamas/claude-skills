@@ -1,0 +1,11 @@
+{
+  "nombre": "show_setlist",
+  "version": "1.0",
+  "origen": "Little Jesus · Teatro Metropolitan (2026-11-12)",
+  "familia": "show",
+  "descripcion": "SETLIST para conciertos con canciones: cancion actual y la que sigue en la barra, panel con la lista (clic = ir), ANTERIOR / SIGUIENTE. La lista vive en control/setlist.txt (se edita desde TD). Pagina Setlist del hub.",
+  "requiere": [],
+  "detecta": "/project2/show/setlist_lib",
+  "ui": "ui.py",
+  "opcional": ["show_titulos"]
+}

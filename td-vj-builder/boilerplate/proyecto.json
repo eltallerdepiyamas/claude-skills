@@ -5,10 +5,12 @@
   "fecha": "",
   "venue": "",
   "modulos": {
+    "show_videos": false,
     "visuales": true,
     "fx": true,
     "escena_modular": true,
     "audio_tempo": false,
+    "auto_piloto": false,
     "led_mapeo": false,
     "led_salida": false,
     "led_slices": false,
@@ -20,6 +22,10 @@
     "ledfx_giro": false,
     "ledfx_respira": false,
     "auto_capa": false,
+    "lzx_vveb": false,
+    "show_setlist": false,
+    "show_titulos": false,
+    "ctl_gostream": true,
     "ctl_celular": false,
     "_nota": "visuales / fx / escena_modular = partes del rig. Lo demas = carpetas de modulos/ (ver modulos/LEEME.md); true = se instala con armar.py, con sus dependencias."
   },
@@ -87,10 +93,16 @@
     "archivo_ensayo": "media/ensayo.wav"
   },
   "camaras": {
-    "_nota": "Solo si modulos.escena_modular = true.",
-    "cuantas": 6,
-    "lugares": 5,
-    "en_multicam": 5
+    "_nota": "Solo si modulos.escena_modular = true. Default: 1 cam, layout rs_camara_unica (mostrar que el rig funciona). Cada show las sube segun necesite. stock_default = video que carga cada camN_stock si todavia apunta al sample Banana de TD.",
+    "cuantas": 1,
+    "lugares": 1,
+    "en_multicam": 1,
+    "stock_default": "assets/video/3577617-hd_1920_1080_30fps_hap.mov"
+  },
+  "gostream": {
+    "_nota": "Switcher OSEE GoStream (Duet SDI / Deck / Duet 8 ISO). Por el cable USB el GoStream crea su propia red (172.28.53.x) y queda en 172.28.53.130: no hace falta router. Por cable de red, la IP que tenga en Switcher Info. control/gen_companion_gostream.py arma la pagina SWITCHER del Stream Deck XL; modulos.ctl_gostream = autocorte desde TD.",
+    "ip": "172.28.53.130",
+    "entradas": 4
   },
   "companion": {
     "td_escucha": 7010,
@@ -102,6 +114,10 @@
     "beatstep": true,
     "beatstep_canal_escenas": 9
   },
+  "salida_red": "apagada",
+  "_nota_salida_red": "NDI / Spout del show al armar: apagada (no se manda, no gasta) · ndi · spout · ambos. Despues se cambia en la UI: AJUSTES > CONTROLES > NDI / Spout. En Mac no hay Spout (es Syphon).",
+  "ui_tema": "clasico",
+  "_nota_ui_tema": "Paneles de parametros de la UI de perform: clasico (el de TD, default) · plano (look de VJ: barras llenas como MEZCLA) · google · apple.",
   "salidas": {
     "_nota": "TOPs que salen a Resolume / proyector; siguen a la resolucion maestra.",
     "visuales": "/project2/fit1",
@@ -116,7 +132,10 @@
     "lienzo_h": 768,
     "x": 0,
     "y": 0,
-    "pixelmap": ""
+    "pixelmap": "",
+    "modo": "pantalla",
+    "_nota_modo": "MODO DE SALIDA a LED (uno a la vez; se cambia en AJUSTES > SALIDA): pantalla = una pantalla en el lienzo del procesador (pantalla_w/h, lienzo_w/h, x, y) · tableros = banner de led_mapeo (columnas x filas de tablero px; solo Casa Bacardi: escondido salvo \"tableros\": true) · slices = XML de Advanced Output de Resolume (modulo led_slices, \"slices\" -> \"xml\").",
+    "tableros": false
   },
   "slices": {
     "_nota": "modulo led_slices: XML de Advanced Output de Resolume (Documentos/Resolume Arena/Presets/Screensetup), lo que va a Resolume (vacio = la entrada del Spout / NDI) y la guia (python modulos/led_slices/gen_guia.py <xml>).",
@@ -126,5 +145,17 @@
   },
   "celular": {
     "puerto": 9990
-  }
+  },
+  "al_abrir": {
+    "/project2/show:Reaccion": 1,
+    "/project2/show:Master": 1,
+    "/project2/show:Modoshow": false,
+    "/project2/switch23:index": 0,
+    "/project1/feedback_HSV1:On": false,
+    "/project1/curcuitBending1:On": false,
+    "/project2/show:Vvebon": false
+  },
+  "_nota_al_abrir": "Al abrir el .toe (3 s despues) estos parametros regresan a este valor, sin importar como se guardo: Reaccion 1, MASTER 100 %, sin MODO SHOW, sin FX de camara, FX globales apagados. \"/ruta:Parametro\": valor. Quitar una linea = ese se queda como se guardo. Lo ligado a otra cosa no se toca. Probar: op('/project2/show/al_abrir').module.aplicar()",
+  "pista": false,
+  "_nota_pista": "LA PISTA en EN VIVO (transporte + linea de tiempo de toda la pista + marcas por cancion del setlist). Solo con audio de archivo (ensayar sobre el set grabado). true = se ve; el motor siempre esta en hub -> Audio."
 }

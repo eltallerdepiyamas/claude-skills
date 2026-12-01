@@ -46,9 +46,10 @@ def bancos():
     c = P.fetch('bancos_cache', None, search=False)
     if c is None:
         src = open(project.folder + '/builders/herramientas/ui_bancos.py', encoding='utf-8').read()
-        B = next(ast.literal_eval(n.value) for n in ast.parse(src).body
+        ev = lambda n: eval(compile(ast.Expression(n), 'ui_bancos', 'eval'), {'__builtins__': {}})   # admite [None] * 16
+        B = next(ev(n.value) for n in ast.parse(src).body
                  if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'BANCOS')
-        G = next(ast.literal_eval(n.value) for n in ast.parse(src).body
+        G = next(ev(n.value) for n in ast.parse(src).body
                  if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'GRUPOS')
         c = [(canal, i + 1, p[0], p[1]) for canal, pads in sorted(B.items()) for i, p in enumerate(pads) if p]
         P.store('bancos_cache', c)
@@ -397,3 +398,16 @@ def chip_rgb(k):
     if time.time() < d['pausa'] or par('Pilotoquedarse', False):
         return (0.75, 0.50, 0.08)[k]
     return (0.10, 0.50, 0.25)[k]
+
+
+def chip_tinta(k):
+    """tinta de la pastilla AUTO (tema de setup_ui.py: fondo neutro, punto y texto del color del estado):
+    gris apagado · verde corriendo · rojo si el vigia actuo · ambar en pausa."""
+    d = st()
+    if not par('Pilotoauto', False):
+        return (0.60, 0.61, 0.64)[k]
+    if d.get('malo'):
+        return (1.0, 0.27, 0.23)[k]
+    if time.time() < d['pausa'] or par('Pilotoquedarse', False):
+        return (1.0, 0.62, 0.04)[k]
+    return (0.19, 0.82, 0.35)[k]

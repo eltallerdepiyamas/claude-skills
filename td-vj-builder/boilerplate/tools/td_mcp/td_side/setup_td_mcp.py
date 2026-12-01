@@ -41,11 +41,84 @@ ws.par.callbacks = cb
 ws.par.port.expr = "parent().par.Puerto"
 ws.par.active.expr = "parent().par.Activo"
 
-# --- token (el server MCP lo lee de tools/td_mcp/.token) ---
-tok = secrets.token_hex(16)
+# --- token: UNO por computadora, en ~/.td_mcp/token (2026-12-01) ---
+# Antes cada setup sacaba token nuevo y lo escribia en la carpeta del .toe abierto: al abrir otro show (UI_LAB vs
+# la plantilla) el server MCP de la otra carpeta se quedaba con el viejo ("token invalido"). Ahora se reusa el de
+# la compu y se escribe en los dos lugares (el local queda para servers viejos).
+COMPU = os.path.join(os.path.expanduser('~'), '.td_mcp')
+os.makedirs(COMPU, exist_ok=True)
+tok = ''
+try:
+    tok = open(os.path.join(COMPU, 'token'), encoding='utf-8').read().split()[0]
+except (OSError, IndexError):
+    pass
+if len(tok) < 32:
+    tok = secrets.token_hex(16)
 comp.store('td_mcp_token', tok)
-with open(BASE + '/.token', 'w', encoding='utf-8') as f:
-    f.write('%s\n%d\n' % (tok, PORT))
+for f in (os.path.join(COMPU, 'token'), BASE + '/.token'):
+    try:
+        with open(f, 'w', encoding='utf-8') as h:
+            h.write('%s\n%d\n%s\n' % (tok, PORT, project.folder))
+    except OSError as e:
+        print('td_mcp: no pude escribir el token en', f, e)
+
+# --- TEXTPORT (v3, 2026-12-01): lo que TD imprime y los errores, para que Claude los lea sin que se los copien ---
+# 1) espejo de print(): sys.stdout / stderr siguen yendo al Textport y ademas a un buffer de las ultimas lineas
+import sys, collections, time as _t
+if not hasattr(sys, '_td_mcp_textport'):
+    sys._td_mcp_textport = collections.deque(maxlen=2000)
+
+
+class _Espejo:
+    """Escribe en el Textport de siempre y guarda una copia con hora (sys._td_mcp_textport)."""
+    _td_mcp = True
+
+    def __init__(self, orig, tipo):
+        self._orig, self._tipo, self._medio = orig, tipo, ''
+
+    def write(self, s):
+        try:
+            self._medio += s
+            *lineas, self._medio = self._medio.split('\n')
+            for l in lineas:
+                if l.strip():
+                    sys._td_mcp_textport.append((_t.strftime('%H:%M:%S'), self._tipo, l[:400]))
+        except Exception:
+            pass
+        return self._orig.write(s)
+
+    def flush(self):
+        return self._orig.flush()
+
+    def __getattr__(self, n):
+        return getattr(self._orig, n)
+
+
+sys._td_mcp_espejo = _Espejo
+
+
+def _poner_espejo():
+    import sys
+    for n, tipo in (('stdout', 'print'), ('stderr', 'error')):
+        s = getattr(sys, n)
+        if not getattr(s, '_td_mcp', False) and s.__class__.__name__ != 'StringIO':
+            setattr(sys, n, sys._td_mcp_espejo(s, tipo))
+
+
+sys._td_mcp_poner_espejo = _poner_espejo
+# un cuadro despues: si este setup corre desde el MCP, la salida esta capturada (StringIO) en este momento
+run('import sys; sys._td_mcp_poner_espejo()', delayFrames=1)
+
+# 2) Error DAT: los errores y avisos de todo el proyecto, con hora y de donde salieron
+el = comp.op('errores_log') or comp.create(errorDAT, 'errores_log')
+el.nodeX, el.nodeY = 200, -150
+el.par.source = '*'
+el.par.maxlines = 300
+el.par.clamp = True
+el.par.active = True
+_cb = comp.op('errores_log_callbacks')
+if _cb is not None:
+    _cb.nodeX, _cb.nodeY = 400, -150
 
 # el token vive en storage: hay que volver a correr el setup despues de abrir el .toe
 # (o dejar que lo haga este Execute DAT al arrancar)
@@ -59,4 +132,4 @@ ex.par.start = True
 
 print('td_mcp listo: %s  ->  http://127.0.0.1:%d/api  (Readonly=%s, Activo=%s)' % (
     comp.path, PORT, comp.par.Readonly.eval(), comp.par.Activo.eval()))
-print('token escrito en', BASE + '/.token')
+print('token escrito en', os.path.join(COMPU, 'token'), 'y', BASE + '/.token')

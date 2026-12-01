@@ -116,8 +116,11 @@ def _run():
     lib = project.folder + '/builders/herramientas'
     if lib not in sys.path:
         sys.path.insert(0, lib)
-    # ejecutar el script entero (incluye sync + reinstala, pero reinstalar es no-op si ya existe)
-    exec(open(project.folder + '/builders/herramientas/setup_midi_devices.py', encoding='utf-8').read())
+    # ejecutar el script entero (incluye sync + reinstala, pero reinstalar es no-op si ya existe).
+    # Con su PROPIO diccionario de globals: dentro de una funcion, exec() sin el deja ORDEN y compania como
+    # locales y sync_devices() no los ve (NameError al reconectar un MIDI, 2026-11-18).
+    p = project.folder + '/builders/herramientas/setup_midi_devices.py'
+    exec(compile(open(p, encoding='utf-8').read(), p, 'exec'), dict(globals()))
 
 def onStart():
     _run()

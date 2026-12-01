@@ -30,7 +30,7 @@ ESC = '/project2/base17/escena_modular'
 # (operador, nombres o paginas) que se bloquean siempre con el candado
 # El LUT NO se bloquea (pedido 2026-11-12: llegan mas LUTs y se cambian / dosifican en vivo)
 PELIGROSO_SHOW = ['W', 'H', 'Audiofuente', 'Audioarchivo', 'Audiodriver', 'Audiodevice']
-PELIGROSO_SHOW_PAGINAS = ['Dispositivos', 'Pantallas']
+PELIGROSO_SHOW_PAGINAS = ['Dispositivos', 'Pantallas', 'Salida']
 PELIGROSO_ESC = ['W', 'H', 'Vivoprendido', 'Demo', 'Democada', 'Demograbar', 'Demounavez', 'Demotexto', 'Demofam',
                  'Recsel', 'Recfuente', 'Recaudio', 'Recaudiochop']
 # lo que se deja fijo en el soundcheck
@@ -60,7 +60,7 @@ def _ajustes_escena(c):
         return []
     cinco = [p.name for p in pg.pars if (p.isFloat or p.isInt) and p.style not in ('RGB', 'RGBA')][:5]
     return [p for p in pg.pars if p.name not in cinco and p.name not in LIBRES_ESCENA
-            and p.mode == type(p.mode).CONSTANT]
+            and p.style != 'Header' and p.mode == type(p.mode).CONSTANT]     # los titulos de seccion no se bloquean
 
 
 def lista(ajustes):
@@ -127,8 +127,10 @@ def run():
         pg.appendToggle('Modoshow', label='Modo SHOW (candado)')
     if getattr(s.par, 'Candadoajustes', None) is None:
         pg.appendToggle('Candadoajustes', label='Tambien los ajustes del soundcheck')[0].val = False
+    # nombre claro (2026-11-30); ya no hay boton en la barra de la UI: se elige una vez aqui (AJUSTES > CONTROLES > Candado)
+    s.par.Candadoajustes.label = 'Al poner MODO SHOW, bloquear tambien los extras de las escenas'
     s.par.Modoshow.default = False
-    s.par.Candadoajustes.default = False    # de fabrica los extras de las escenas quedan libres (boton aparte en la UI)
+    s.par.Candadoajustes.default = False    # de fabrica los extras de las escenas quedan libres
     s.par.Modoshow = False                  # nunca arranca con candado
     lib = s.create(textDAT, 'modoshow_lib')
     lib.text = LIB

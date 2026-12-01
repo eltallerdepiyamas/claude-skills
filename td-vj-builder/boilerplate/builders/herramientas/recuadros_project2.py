@@ -19,15 +19,18 @@ GRUPOS = [
     ('zona_audio', 'AUDIO (analisis -> master_audio)', (0.75, 0.4, 0.85), r'audio'),
     ('zona_hub', 'HUB show · UI · MCP', (0.75, 0.4, 0.85), r'show|ui_perform|td_mcp|_respaldo'),
     ('zona_audio_io', 'AUDIO ARCHIVO / SALIDA', (0.75, 0.4, 0.85), r'audiofilein\d+|audiodevout\d+'),
+    ('zona_dispositivos', 'DISPOSITIVOS (MIDI y camaras por nombre)', (0.35, 0.45, 0.9), r'midi_devices_sync|devices_fijos_sync'),
+    # modulos que viven en /project2 (2026-12-01): en fila a la derecha de AUDIO (modulos/<m>/instalar.py los pone ahi)
+    ('zona_modulos', 'MODULOS · IA y vigia', (0.3, 0.75, 0.8), r'ia_\w+|vig_\w+'),
     ('zona_visuales', 'VISUALES · una fila por base (pad a la izquierda)', (0.3, 0.8, 0.45),
      r'base\d+|null\d+|vid\d+|switch([3-9]|1\d|2[01])|' + PAD),
-    ('zona_salida', 'SALIDA · switch2 (+ fundido del piloto) -> master_visuales', (0.95, 0.3, 0.3), r'switch2|piloto_\w+|level\d+|out\d+|master_\w+'),
+    ('zona_salida', 'SALIDA · switch2 (+ fundido del piloto) -> master_visuales', (0.95, 0.3, 0.3), r'switch2|switch23|piloto_\w+|level\d+|out\d+|master_\w+'),
 ]
 
-for a in [o for o in R.children if o.OPType == 'annotateCOMP' and (o.name.startswith('zona_') or re.match(r'annotate\d+$', o.name))]:
+for a in [o for o in R.children if o.type == 'annotate' and (o.name.startswith('zona_') or re.match(r'annotate\d+$', o.name))]:
     a.destroy()
 
-nodos = [o for o in R.children if o.OPType != 'annotateCOMP']
+nodos = [o for o in R.children if o.type != 'annotate']
 dueno = {}
 for o in nodos:
     for g in GRUPOS:

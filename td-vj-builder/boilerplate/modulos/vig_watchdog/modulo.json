@@ -1,0 +1,11 @@
+{
+  "nombre": "vig_watchdog",
+  "version": "1.0",
+  "origen": "BOILERPLATE_TD (2026-12-01)",
+  "familia": "vig",
+  "descripcion": "Si TD truena o se congela, el vigilante externo (control/watchdog.py) lo reabre con el .toe numerado mas alto y regresa a lo que estaba al aire. Avisa al cel por ntfy si ctl_celular tiene Avisos. Pagina Watchdog del show.",
+  "requiere": [],
+  "detecta": "/project2/vig_watchdog",
+  "ui": null,
+  "opcional": ["ctl_celular", "auto_piloto"]
+}

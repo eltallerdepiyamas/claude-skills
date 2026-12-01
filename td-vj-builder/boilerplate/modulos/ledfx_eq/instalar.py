@@ -16,7 +16,7 @@ out vec4 fragColor;
 
 void main() {
     vec4 src = texture(sTD2DInputs[0], vUV.st);
-    if (uEq.x < 0.5) { fragColor = TDOutputSwizzle(vec4(src.rgb, 1.0)); return; }
+    if (uEq.x < 0.001) { fragColor = TDOutputSwizzle(vec4(src.rgb, 1.0)); return; }
     vec4 m = texelFetch(sTD2DInputs[1], ivec2(gl_FragCoord.xy), 0);      // indice: slice, cuantos, u, v
     if (m.r < -0.5) { fragColor = TDOutputSwizzle(vec4(src.rgb, 1.0)); return; }
     float N = max(m.g, 1.0);
@@ -43,7 +43,7 @@ void main() {
         float linea = exp(-abs(lu.y - L) * 90.0) * step(0.02, L);
         col = src.rgb * mix(uEq.z, 1.0, dentro) + tinta * (dentro * 0.10 + linea * 0.9) * uEq.w;
     }
-    fragColor = TDOutputSwizzle(vec4(col, 1.0));
+    fragColor = TDOutputSwizzle(vec4(mix(src.rgb, col, clamp(uEq.x, 0.0, 1.0)), 1.0));   // fundido
 }
 '''
 
@@ -138,7 +138,7 @@ else:
     g.par.outputresolution = 'useinput'
     g.seq.vec.numBlocks = 3
     g.par.vec0name = 'uEq'
-    g.par.vec0valuex.expr = 'int(parent().par.Eqon.eval())'
+    g.par.vec0valuex.expr = "op('fade_lib').module.v('Eqon') if op('fade_lib') is not None else int(parent().par.Eqon.eval())"
     g.par.vec0valuey.expr = 'parent().par.Eqmodo.menuIndex'
     g.par.vec0valuez.expr = 'parent().par.Eqfondo'
     g.par.vec0valuew.expr = 'parent().par.Eqint'
@@ -153,3 +153,8 @@ else:
     g.cook(force=True)
     print('[ok] ledfx_eq en %s | cadena %s | bandas %d | errores: %s' % (
         H.path, cadena, esp.numSamples, g.errors() or sc.errors() or 'ninguno'))
+
+
+# 2026-11-21: EQ v2 (formas medidor / segmentos / espejo / logo, pico que cae, dos tintas). Ver v2.py.
+_v2 = project.folder + '/modulos/ledfx_eq/v2.py'
+exec(compile(open(_v2, encoding='utf-8').read(), _v2, 'exec'), dict(globals(), QUITAR=False))

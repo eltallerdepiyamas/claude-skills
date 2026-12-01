@@ -1,6 +1,6 @@
 # probar_recuadro.py — reinicia la extension de los recuadros zona_* y cuenta cuantos marcan error.
 R = op('/project2')
-z = [o for o in R.children if o.OPType == 'annotateCOMP']
+z = [o for o in R.children if o.type == 'annotate']
 for a in z:
     a.par.reinitextensions.pulse()
 print('reiniciados', len(z))

@@ -117,6 +117,7 @@ g.par.uniname1 = 'uPano'
 g.par.value1x.expr = "op('pano_lib').module.cantidad() if absTime.frame >= 0 else 0"
 g.par.value1y.expr = "op('pano_lib').module.recorte(0)"
 g.par.value1z.expr = "op('pano_lib').module.recorte(1)"
+g.par.value1w.expr = "op('pano_lib').module.oscurecer() if absTime.frame >= 0 else 0"   # 2026-11-21: negro al cruzar panoramico <-> por bocina
 # indice: por pixel de salida, que slice es (r, -1 = ninguno), cuantos hay (g) y donde cae adentro (b, a = u, v
 # desde abajo-izquierda del slice). Lo leen los efectos ledfx_* (chaser, barrido) para ir slice por slice.
 fi = C.op('indice_frag') or C.create(textDAT, 'indice_frag')
@@ -286,7 +287,7 @@ def generar():
 SHADER = """// mapa_frag — generado por slices_lib desde la tabla `slices` (Advanced Output de Resolume). No editar a mano.
 // Cada slice: rectangulo de salida en px (origen arriba-izquierda, como Resolume) <- rectangulo de entrada (0-1).
 uniform float u_prueba;      // 0 visual · 1 bordes · 2 guia pixel map
-uniform vec4 uPano;          // x cantidad panoramico (0-1) · y x inicial del recorte · z ancho del recorte (fuente 2)
+uniform vec4 uPano;          // x cantidad panoramico (0-1) · y x inicial del recorte · z ancho del recorte (fuente 2) · w oscurecer
 out vec4 fragColor;
 const int N = %(N)d;
 const vec2 GRID = vec2(%(COLS)d.0, %(FILAS)d.0);   // lienzo panoramico: columnas x filas de bocinas pegadas
@@ -317,6 +318,7 @@ void main() {
         borde = max(borde, 1.0 - step(2.0, min(d.x, d.y)));
     }
     if (u_prueba > 0.5) col = mix(col, vec3(0.43, 0.77, 0.60), borde);
+    col *= 1.0 - clamp(uPano.w, 0.0, 1.0);          // negro a la mitad del fundido panoramico <-> por bocina
     fragColor = TDOutputSwizzle(vec4(col, 1.0));
 }
 """
@@ -383,7 +385,7 @@ if not hasattr(C.par, 'Mascaramodo'):
     pe.appendMenu('Mascaramodo', label='Mascara redonda')
 _v = C.par.Mascaramodo.eval()
 C.par.Mascaramodo.menuNames = ['auto', 'siempre', 'nunca']
-C.par.Mascaramodo.menuLabels = ['Automatica (solo visuales no circulares)', 'Siempre', 'Nunca']
+C.par.Mascaramodo.menuLabels = ['Por canal (elegir abajo)', 'Siempre (todos)', 'Nunca']
 C.par.Mascaramodo = _v if _v in C.par.Mascaramodo.menuNames else 'auto'
 for _n, _l, _d, _lo, _hi in (('Mascaratam', 'Tamano del circulo (1 = toca los bordes)', 1.0, 0.6, 1.1),
                              ('Mascarasuave', 'Borde suave', 0.04, 0.0, 0.2)):
@@ -391,6 +393,25 @@ for _n, _l, _d, _lo, _hi in (('Mascaratam', 'Tamano del circulo (1 = toca los bo
         _p = pe.appendFloat(_n, label=_l)[0]
         _p.default, _p.val = _d, _d
     getattr(C.par, _n).normMin, getattr(C.par, _n).normMax = _lo, _hi
+# un interruptor por canal de BANCOS (Por canal): de arranque prendido en los que no son redondos (CIRCULARES / LOGOS)
+def _ui_bancos_inst(nombre):
+    import ast as _ast
+    try:
+        body = _ast.parse(open(project.folder + '/builders/herramientas/ui_bancos.py', encoding='utf-8').read()).body
+        nn = next(x for x in body if isinstance(x, _ast.Assign) and getattr(x.targets[0], 'id', '') == nombre)
+        return eval(compile(_ast.Expression(nn.value), 'ui_bancos', 'eval'), {'__builtins__': {}})
+    except Exception:
+        return None
+_B, _G = _ui_bancos_inst('BANCOS') or {}, _ui_bancos_inst('GRUPOS') or {}
+_mascara_canales = []
+for _c in sorted(_B):
+    _n = 'Mascarach%d' % _c
+    if not hasattr(C.par, _n):
+        _p = pe.appendToggle(_n, label='x')[0]
+        _d = not any(k in _G.get(_c, '').upper() for k in ('CIRCULAR', 'LOGO'))
+        _p.default, _p.val = _d, _d
+    getattr(C.par, _n).label = 'Mascara en CH%d %s' % (_c, _G.get(_c, ''))
+    _mascara_canales.append(_n)
 if not hasattr(C.par, 'Mascaraahora'):
     pe.appendStr('Mascaraahora', label='Ahora')
 C.par.Mascaraahora.readOnly = True
@@ -414,6 +435,8 @@ C.par.Panoencuadre = _v if _v in C.par.Panoencuadre.menuNames else 'recorte'
 if not hasattr(C.par, 'Panoentrada'):
     pe.appendTOP('Panoentrada', label='Fuente panoramica (cuadro completo)')
     C.par.Panoentrada = '/project1/color_final' if op('/project1/color_final') else ''
+if not hasattr(C.par, 'Panoextra'):          # 2026-11-21: pads sueltos que tambien cruzan las 12 bocinas
+    pe.appendStr('Panoextra', label='Pads panoramicos extra (ej. 9-7 9-12)')
 if not hasattr(C.par, 'Panoahora'):
     pe.appendStr('Panoahora', label='Ahora')
 C.par.Panoahora.readOnly = True
@@ -425,27 +448,70 @@ C = me.parent()
 
 
 def panoramicas():
-    # entradas de switch2 del grupo PANORAMICOS (cache)
+    # entradas de switch2 del grupo PANORAMICOS + los pads de Panoextra ("9-7 9-12") (cache por valor de Panoextra)
+    ex = C.par.Panoextra.eval() if hasattr(C.par, 'Panoextra') else ''
     r = C.fetch('pano_entradas', None, search=False)
-    if r is None:
+    if r is None or C.fetch('pano_extra_v', None, search=False) != ex:
         m = op('mascara_lib').module
         B, G = m._ui_bancos('BANCOS') or {}, m._ui_bancos('GRUPOS') or {}
-        r = sorted(x[1] for canal, pads in B.items() if 'PANORAM' in G.get(canal, '').upper() for x in pads if x)
+        r = set(x[1] for canal, pads in B.items() if 'PANORAM' in G.get(canal, '').upper() for x in pads if x)
+        for t in ex.replace(',', ' ').split():
+            try:
+                c, p = (int(v) for v in t.split('-'))
+                x = B.get(c, [])[p - 1]
+                if x:
+                    r.add(x[1])
+            except Exception:
+                pass
+        r = sorted(r)
         C.store('pano_entradas', r)
+        C.store('pano_extra_v', ex)
     return r
 
 
-def objetivo():
+def objetivo_de(k):
     modo = C.par.Panomodo.eval()
     if modo in ('siempre', 'nunca'):
         return 1.0 if modo == 'siempre' else 0.0
-    sw = op('/project2/switch2')
-    k = int(sw.par.index.eval()) if sw is not None else -1
     if k in panoramicas():
         return 1.0
     if modo == 'auto' and k not in op('mascara_lib').module.redondas():
         return 1.0
     return 0.0
+
+
+def fundido():
+    # (cross 0-1, objetivo del que se va, objetivo del que entra) o None si no hay fundido del piloto
+    sw, cr, b = op('/project2/switch2'), op('/project2/piloto_cross'), op('/project2/piloto_b')
+    if sw is None or cr is None or b is None:
+        return None
+    x = C.fetch('piloto_x', None, search=False)       # progreso real del fundido (el cross puede ir en corte)
+    if x is None:
+        x = float(cr.par.cross.eval())
+    if x <= 0.0 or x >= 1.0:
+        return None
+    return x, objetivo_de(int(sw.par.index.eval())), objetivo_de(int(b.par.index.eval()))
+
+
+def objetivo():
+    sw = op('/project2/switch2')
+    k = int(sw.par.index.eval()) if sw is not None else -1
+    cr, b = op('/project2/piloto_cross'), op('/project2/piloto_b')     # fundido del piloto: a la mitad manda el que ENTRA
+    x = C.fetch('piloto_x', None, search=False)
+    if x is None and cr is not None:
+        x = float(cr.par.cross.eval())
+    if cr is not None and b is not None and x is not None and 0.0 < x < 1.0 and x >= 0.5:
+        k = int(b.par.index.eval())
+    return objetivo_de(k)
+
+
+def oscurecer():
+    # 2026-11-21: solo si el fundido cruza panoramico <-> por bocina: negro a la mitad, para que no se vea el brinco
+    f = fundido()
+    if f is None or f[1] == f[2]:
+        return 0.0
+    d = 1.0 - min(1.0, abs(f[0] - 0.5) / 0.4)
+    return d * d * (3.0 - 2.0 * d)
 
 
 def cantidad():
@@ -454,6 +520,9 @@ def cantidad():
     obj = objetivo()
     paso = max(0.0, t - t0) / 0.4
     v = obj if abs(obj - v) <= paso else v + (paso if obj > v else -paso)
+    f = fundido()
+    if f is not None and f[1] != f[2]:
+        v = obj                                     # cambia de golpe a la mitad, tapado por el negro (oscurecer)
     C.store('pano_v', (v, t))
     txt = 'panoramico' if v > 0.99 else ('cada bocina con su visual' if v < 0.01 else 'cambiando')
     if C.par.Panoahora.eval() != txt:
@@ -474,8 +543,8 @@ def recorte(i):
 """
 C.unstore('pano_entradas')
 secciones(C, 'Efectos', [('Hsale', 'QUE SALE', ['Salemezcla']),
-                         ('Hpano', 'PANORAMICO', ['Panomodo', 'Panoencuadre', 'Panoentrada', 'Panoahora']),
-                         ('Hmascara', 'MASCARA REDONDA', ['Mascaramodo', 'Mascaratam', 'Mascarasuave', 'Mascaraahora']),
+                         ('Hpano', 'PANORAMICO', ['Panomodo', 'Panoextra', 'Panoencuadre', 'Panoentrada', 'Panoahora']),
+                         ('Hmascara', 'MASCARA REDONDA', ['Mascaramodo'] + _mascara_canales + ['Mascaratam', 'Mascarasuave', 'Mascaraahora']),
                          ('Hbase', 'SOLO EFECTOS: FONDO', ['Basetinta', 'Basenivel'])])
 ml = C.op('mascara_lib') or C.create(textDAT, 'mascara_lib')
 ml.nodeX, ml.nodeY = 900, 200
@@ -510,7 +579,19 @@ def objetivo():
         return 1.0 if modo == 'siempre' else 0.0
     sw = op('/project2/switch2')
     k = int(sw.par.index.eval()) if sw is not None else -1
+    p = getattr(C.par, 'Mascarach%d' % canal_de(k), None)       # Por canal: el interruptor de su canal
+    if p is not None:
+        return 1.0 if p.eval() else 0.0
     return 0.0 if k in redondas() else 1.0
+
+
+def canal_de(k):
+    m = C.fetch('mascara_canal_de', None, search=False)
+    if m is None:
+        B = _ui_bancos('BANCOS') or {}
+        m = {x[1]: canal for canal, pads in B.items() for x in pads if x}
+        C.store('mascara_canal_de', m)
+    return m.get(k, 0)
 
 
 def cantidad():
@@ -527,6 +608,7 @@ def cantidad():
     return v
 """
 C.unstore('mascara_redondas')
+C.unstore('mascara_canal_de')
 fm = C.op('mascara_frag') or C.create(textDAT, 'mascara_frag')
 fm.nodeX, fm.nodeY = 900, 350
 fm.text = """// mascara — bocinas redondas: lo de fuera del circulo de cada slice va a negro, con borde suave
@@ -561,10 +643,10 @@ uniform vec4 uTinta;
 out vec4 fragColor;
 void main() {
     vec4 src = texture(sTD2DInputs[0], vUV.st);
-    if (uBase.x < 0.5 || uBase.z > 0.5) { fragColor = TDOutputSwizzle(vec4(src.rgb, 1.0)); return; }
+    if (uBase.x < 0.001 || uBase.z > 0.5) { fragColor = TDOutputSwizzle(vec4(src.rgb, 1.0)); return; }
     vec4 m = texelFetch(sTD2DInputs[1], ivec2(gl_FragCoord.xy), 0);
     float dentro = m.r < -0.5 ? 0.0 : 1.0;
-    fragColor = TDOutputSwizzle(vec4(uTinta.rgb * uBase.y * dentro, 1.0));
+    fragColor = TDOutputSwizzle(vec4(mix(src.rgb, uTinta.rgb * uBase.y * dentro, clamp(uBase.x, 0.0, 1.0)), 1.0));   // fundido
 }
 """
 gb = C.op('base') or C.create(glslTOP, 'base')
@@ -575,7 +657,7 @@ gb.inputConnectors[0].connect(g)
 gb.inputConnectors[1].connect(gi)
 gb.seq.vec.numBlocks = 2
 gb.par.vec0name = 'uBase'
-gb.par.vec0valuex.expr = "1 if parent().par.Salemezcla.eval() == 'efectos' else 0"
+gb.par.vec0valuex.expr = "op('fade_lib').module.v('Salemezcla') if op('fade_lib') is not None else (1 if parent().par.Salemezcla.eval() == 'efectos' else 0)"
 gb.par.vec0valuey.expr = 'parent().par.Basenivel'
 gb.par.vec0valuez.expr = 'parent().par.Prueba.menuIndex'
 gb.par.vec1name = 'uTinta'
@@ -631,8 +713,47 @@ def log(txt):
         pass
 
 
+def ui_monitor():
+    '''Monitor donde esta la UI: la ventana /perform si esta abierta; si no, la ventana principal de TD (se trabaja la
+    UI dentro de TD). La salida nunca va ahi (2026-12-01: le caia encima a la UI y no se alcanzaba ni el boton).'''
+    w = op('/perform')
+    if w is not None and w.isOpen:
+        return int(w.par.monitor.eval())
+    try:
+        cx = ui.windowX + ui.windowWidth / 2.0
+        cy = ui.windowY + ui.windowHeight / 2.0
+    except Exception:
+        return -1
+    xs = [i for i, m in enumerate(monitors) if m.left <= cx <= m.right]
+    if len(xs) > 1:
+        ys = [i for i in xs if min(monitors[i].top, monitors[i].bottom) <= cy <= max(monitors[i].top, monitors[i].bottom)]
+        xs = ys or xs
+    return xs[0] if xs else -1
+
+
 def externos():
-    return [i for i, m in enumerate(monitors) if not m.isPrimary]
+    '''Monitores para la salida: todos MENOS el de la UI (/perform), el mas grande primero (como led_salida).
+    Antes: 'los que no son el principal'; si la UI estaba en otro monitor, la salida le caia encima y la tapaba
+    (2026-12-01). Un solo monitor = la lap sola o el proyector con la tapa cerrada (tapa_cerrada, por tamano).'''
+    if len(monitors) == 1:
+        return tapa_cerrada()
+    ui_m = ui_monitor()
+    libres = [i for i in range(len(monitors)) if i != ui_m]
+    if not libres:
+        return tapa_cerrada()
+    return sorted(libres, key=lambda i: (monitors[i].isPrimary, -monitors[i].width * monitors[i].height))
+
+
+def tapa_cerrada():
+    '''LAPTOP CERRADA (2026-12-01): al cerrar la tapa la pantalla de la lap desaparece y Windows hace principal al
+    proyector; antes eso se leia como 'se perdio la pantalla externa' y la salida se cerraba. Si queda UN monitor del
+    mismo tamano que el externo donde estaba la salida, es el mismo: la salida sigue ahi.'''
+    if len(monitors) == 1 and bool(getattr(C.par, 'Tapacerrada', None) and C.par.Tapacerrada.eval()):
+        return [0]          # switch manual de Corona Capital (control/slices_tapa_cerrada.py): el unico monitor es la LED
+    g = C.fetch('mon_salida', None, search=False)
+    if g and len(monitors) == 1 and (monitors[0].width, monitors[0].height) == tuple(g):
+        return [0]
+    return []
 
 
 def led_armada():
@@ -649,12 +770,13 @@ def colocar(abrir=True):
         if int(C.par.Monitor.eval()) not in sec:
             C.par.Monitor = sec[0]
         m = monitors[int(C.par.Monitor.eval())]
+        C.store('mon_salida', (m.width, m.height))      # para reconocerlo si se cierra la tapa de la lap
         _pon(w, 'justifyoffsetto', 'specifymonitor')
         _pon(w, 'size', 'fill')
         _pon(w, 'borders', False)
         _pon(w, 'alwaysontop', True)
         _pon(w, 'cursorvisible', 'nocursor')
-        _pon(w, 'closeescape', False)
+        _pon(w, 'closeescape', False)       # Esc es solo de la UI; la salida se cierra con Ctrl+Shift+X (2026-12-01)
         donde = 'monitor externo %d (%dx%d)' % (C.par.Monitor.eval(), m.width, m.height)
     else:
         m = monitors[0]
@@ -672,9 +794,11 @@ def colocar(abrir=True):
         donde = 'la lap, ventana de prueba (no hay monitor externo)'
     if abrir:
         if w.isOpen:
+            C.store('cierre_propio', True)          # la cierra el sistema para reabrirla: no es un Esc
             w.par.winclose.pulse()
             run("op('%s').par.winopen.pulse()" % W, delayFrames=3)
         else:
+            C.store('cierre_propio', True)      # la abre el sistema: hasta que abra no es un Esc
             w.par.winopen.pulse()
         log('abre en ' + donde)
     return donde
@@ -686,6 +810,7 @@ def abrir():
         C.par.Slicesarmada = False
         return
     C.par.Slicesarmada = True
+    C.store('cierre_propio', True)              # recien armada: si aun no abre, el vigia la abre (no es Esc)
     colocar(True)
 
 
@@ -713,13 +838,16 @@ def vigilar():
     sec = externos()
     if sec:
         if not w.isOpen:
-            log('abre en el externo (estaba cerrada)')
+            log('abre en el externo (estaba cerrada)')     # armada: siempre se reabre (Esc no la cierra)
             colocar(True)
-        elif not en_externo(w) or int(C.par.Monitor.eval()) not in sec:
-            log('pasa al externo')
+            return
+        C.store('cierre_propio', False)
+        if not en_externo(w) or int(C.par.Monitor.eval()) not in sec:
+            log('pasa al externo' + (' (laptop cerrada: sigue en el proyector)' if tapa_cerrada() else ''))
             colocar(True)
     elif w.isOpen and en_externo(w):
         log('se perdio la pantalla externa: cierra y espera a que vuelva')
+        C.store('cierre_propio', True)
         w.par.winclose.pulse()
 
 

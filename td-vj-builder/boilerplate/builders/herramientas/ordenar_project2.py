@@ -206,7 +206,7 @@ def run():
         restaurar()
         return
     respaldo()
-    for a in [o for o in R.children if o.OPType == 'annotateCOMP' and (o.name.startswith('zona_') or o.name.startswith('annotate'))]:
+    for a in [o for o in R.children if o.type == 'annotate' and (o.name.startswith('zona_') or o.name.startswith('annotate'))]:
         a.destroy()               # recuadros de corridas anteriores (los annotateN salieron de un bug)
     y = 0
     # 1 CONTROL (lado a lado)
@@ -231,7 +231,7 @@ def run():
         y -= alto(fr) + DY + GAP
     # 4 SISTEMA
     sis = [o for o in (R.op(n) for n in ('show', 'ui_perform', 'td_mcp', '_respaldo')) if o is not None and o.path not in placed]
-    resto = sorted([o for o in R.children if o.path not in placed and o not in sis and o.OPType != 'annotateCOMP'],
+    resto = sorted([o for o in R.children if o.path not in placed and o not in sis and o.type != 'annotate'],
                    key=lambda o: (o.OPType, o.name))
     rows = [sis] + [resto[k:k + 6] for k in range(0, len(resto), 6)]
     poner(rows, 0, y, AZUL, None, '4 SISTEMA  ·  show = HUB (resolucion · audio · color) · ui_perform = UI de perform · td_mcp = MCP · _respaldo (no corre)')

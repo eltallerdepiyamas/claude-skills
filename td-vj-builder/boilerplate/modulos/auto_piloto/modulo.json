@@ -1,0 +1,11 @@
+{
+  "nombre": "auto_piloto",
+  "version": "1.0",
+  "origen": "Casa Bacardi x Corona Capital (2026-11-16)",
+  "familia": "auto",
+  "descripcion": "PILOTO AUTOMATICO (rota los pads de BANCOS con fundido, drop y kick) + VIGIA DE VIDEO. Para shows sin operador. Paginas Piloto, Repertorio y Vigia; pestana PILOTO y chip AUTO en la UI.",
+  "requiere": [],
+  "detecta": "/project2/show/piloto",
+  "ui": null,
+  "opcional": []
+}

@@ -70,9 +70,13 @@ def instalar(nombres):
     hechos = []
     for n in orden(nombres, cat):
         print('---- modulo %s' % n)
+        if '_log' in globals():           # desde armar.py: rastro por modulo en control/armar_log.txt
+            _log('   modulo -> ' + n)
         try:
             _correr(n, 'instalar.py')
             hechos.append(n)
+            if '_log' in globals():
+                _log('   modulo ok ' + n)
         except Exception:
             import traceback
             traceback.print_exc()
@@ -82,6 +86,8 @@ def instalar(nombres):
     # NO usar tdvj_core.refresh_ui() (reconstruccion diferida) desde un instalador: con show_titulos dejo a TD
     # colgado dos veces (2026-11-18).
     if hechos and op('/project2/ui_perform') is not None:
+        if '_log' in globals():
+            _log('   modulos -> setup_ui.py')
         p = project.folder + '/builders/herramientas/setup_ui.py'
         exec(compile(open(p, encoding='utf-8').read(), p, 'exec'), dict(globals(), __file__=p))
     return hechos
@@ -95,6 +101,8 @@ def ui(nombres=None):
     hechos = []
     for n, m in cat.items():
         if m.get('ui') and (n in nombres if nombres is not None else instalado(m)):
+            if '_log' in globals():
+                _log('       ui modulo -> ' + n)
             try:
                 _correr(n, m['ui'])
                 hechos.append(n)

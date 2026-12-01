@@ -51,7 +51,7 @@ for a, b in (('pad_lib', 'vis_nombres_tabla'), ('vis_knobs_map', 'midi_monitor_l
 # revisar
 cajas = {}
 for o in R.children:
-    if o.OPType != 'annotateCOMP':
+    if o.type != 'annotate':
         cajas.setdefault((round(o.nodeX / 60), round(o.nodeY / 60)), []).append(o.name)
 enc = [v for v in cajas.values() if len(v) > 1]
 print('pads movidos a la fila de su base:', movidos, '| encimados que quedan:', enc)

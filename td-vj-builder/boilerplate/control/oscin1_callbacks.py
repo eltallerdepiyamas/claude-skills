@@ -90,6 +90,43 @@ def showInc(name, delta):
 	else:
 		p.val = p.eval() + float(delta)
 
+FXG = {'bl': '/project1/blend_vis_esc', 'fb': '/project1/feedback_HSV1', 'cb': '/project1/curcuitBending1'}
+
+def fxReset(clave):
+	# FX GLOBALES (Stream Deck): todos los pars del FX a su default. Sin On / Preview (no apaga el FX).
+	u = op('/project2/ui_perform')
+	m = u.op('uimod_fxglobales') if u is not None else None
+	if m is None:
+		return
+	if clave == 'all':
+		m.module.resetear_todos()
+	else:
+		m.module.resetear(clave)
+
+
+def fxInc(clave, name, delta):
+	# FX GLOBALES (Stream Deck): toggle / pulso / menu / +-2 % del rango; 0 = valor de fabrica
+	c = op(FXG[clave]) if clave in FXG else None
+	p = getattr(c.par, name, None) if c is not None else None
+	if p is None:
+		return
+	d = float(delta)
+	if p.isPulse:
+		p.pulse()
+	elif p.isToggle:
+		p.val = not p.eval()
+	elif p.isMenu:
+		n = len(p.menuNames)
+		if n:
+			p.menuIndex = (p.menuIndex + (int(d) or 1)) % n
+	elif d == 0:
+		p.val = p.default
+	else:
+		v = p.eval() + 0.02 * d * ((p.normMax - p.normMin) or 1.0)
+		if p.clampMin: v = max(v, p.min)
+		if p.clampMax: v = min(v, p.max)
+		p.val = v
+
 def setFx(i):
 	if FX_SWITCH is not None and 0 <= int(i) < len(FX_SWITCH.inputs):
 		FX_SWITCH.par.index = int(i)
@@ -269,12 +306,17 @@ def onReceiveOSC(dat, rowIndex, message, byteData, timeStamp, address, args, pee
 		setPar(parts[1], args[0] if args else 1)
 	elif len(parts) == 3 and parts[1] == 'show':
 		showSet(parts[2], args[0] if args else 1)
+	elif len(parts) == 3 and parts[1] == 'fxg' and parts[2] == 'reset':
+		fxReset(args[0] if args and isinstance(args[0], str) else 'all')
+	elif len(parts) == 4 and parts[1] == 'fxg' and parts[3] == 'Reset':
+		fxReset(parts[2])
+	elif len(parts) == 4 and parts[1] == 'fxg':
+		fxInc(parts[2], parts[3], args[0] if args else 1)
 	elif len(parts) == 4 and parts[1] == 'show' and parts[2] == 'inc':
 		showInc(parts[3], args[0] if args else 1)
 	elif len(parts) == 3 and parts[1] == 'inc':
 		incPar(parts[2], args[0] if args else 1)
 	return
-
 
 # --- XL (control/instalar_xl_osc.py) ---
 def _xl(cmd, args):
@@ -318,12 +360,24 @@ def _xl(cmd, args):
     elif cmd == 'foco':
         _xl_foco(int(a) if a is not None else 1)
         return
+    elif cmd == 'elegir' and a is not None:
+        # XL = espejo de la UI (2026-12-01): "TIPO|dato" -> ui_lib.elegir(TIPO, dato), igual que picar ese boton
+        # (VISUAL|0 · ESCENA|layout_rs_camara_unica · FX|1 · MEZCLA|screen · MEZCLAGOLPE|Golpecctv · TAP| · DESHACER| ...)
+        tipo, _, dato = str(a).partition('|')
+        if ui is not None and tipo:
+            ui.module.elegir(tipo, dato)
     elif cmd == 'reaccion':
         # perilla 6: Reaccion global del audio (hub, pestana Audio) · +1 / -1 = 5 % · 0 = de fabrica (1.0)
         p = getattr(s.par, 'Reaccion', None)
         if p is not None:
             d = float(a) if a is not None else 0.0
             p.val = p.default if d == 0 else min(max(p.eval() + 0.05 * d, p.normMin), p.normMax)
+    elif cmd == 'logotam':
+        # perilla 6 en la pagina LOGOS: tamano estandar del logo (show.Logotamano) · +1 / -1 = 0.01 · 0 = de fabrica
+        p = getattr(s.par, 'Logotamano', None)
+        if p is not None:
+            d = float(a) if a is not None else 0.0
+            p.val = p.default if d == 0 else min(max(p.eval() + 0.01 * d, p.normMin), p.normMax)
     fb = s.op('xl_feedback') if s is not None else None
     if fb is not None:
         try:

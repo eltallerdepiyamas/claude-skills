@@ -1,0 +1,113 @@
+{
+  "_nota": "Piezas de equipo para el RIDER (control/gen_rider.py). Se piden en proyecto.json -> rider -> equipo: {\"crt\": 2, \"video_synth\": 1}. lado: entrada (llega a la laptop) o salida (sale de la laptop). cadena = cajas del diagrama en el orden de la senal; via = lo que dice la flecha que ENTRA a esa caja; via_laptop = la flecha entre la cadena y la laptop. pone: vj · prod (produccion) · conf (por confirmar). {n} = cantidad; {xn} = ' ×n' solo si n > 1. principal: true = es la salida del show (quita la caja generica 'Proyector / switcher / pantalla').",
+
+  "video_synth": {
+    "titulo": "Video synth analógico",
+    "lado": "entrada",
+    "cadena": [
+      {"caja": "Video synth{xn}", "pone": "vj", "sub": "LZX / analógico"},
+      {"caja": "Capturadora\nanalógica{xn}", "pone": "vj", "sub": "a USB", "via": "RCA / BNC"}
+    ],
+    "via_laptop": "USB",
+    "equipo": [
+      ["Video synth analógico (LZX u otro)", "{n}", "con su fuente de poder"],
+      ["Capturadora analógica (compuesto / componente a USB)", "{n}", "una por synth"]
+    ],
+    "pide": [
+      ["Corriente", "Además, 1 contacto más por cada video synth (fuentes de rack)."]
+    ]
+  },
+
+  "vhs": {
+    "titulo": "Reproductor VHS",
+    "lado": "entrada",
+    "cadena": [
+      {"caja": "VHS{xn}", "pone": "vj", "sub": "cintas del show"},
+      {"caja": "Capturadora\nanalógica{xn}", "pone": "vj", "sub": "a USB", "via": "RCA"}
+    ],
+    "via_laptop": "USB",
+    "equipo": [
+      ["Reproductor VHS", "{n}", "con cintas y control"],
+      ["Capturadora analógica (compuesto a USB)", "{n}", "una por reproductor"]
+    ],
+    "pide": [
+      ["Corriente", "Además, 1 contacto más por cada reproductor VHS."]
+    ]
+  },
+
+  "hokuyo": {
+    "titulo": "Sensor láser Hokuyo",
+    "lado": "entrada",
+    "cadena": [
+      {"caja": "Sensor Hokuyo{xn}", "pone": "vj", "sub": "interactivo"}
+    ],
+    "via_laptop": "Ethernet",
+    "equipo": [
+      ["Sensor láser Hokuyo", "{n}", "con fuente y cable de red"],
+      ["Switch de red", "1", "si hay más de un sensor"]
+    ],
+    "pide": [
+      ["Sensores", "Punto de montaje firme a la altura acordada y tirada de red de cada sensor a la mesa del VJ (máx. 100 m)."]
+    ]
+  },
+
+  "crt": {
+    "titulo": "Monitores CRT",
+    "lado": "salida",
+    "cadena": [
+      {"caja": "Conversor\nHDMI → compuesto", "pone": "vj", "via": "HDMI"},
+      {"caja": "Monitores CRT{xn}", "pone": "vj", "sub": "en escenario", "via": "RCA / BNC"}
+    ],
+    "equipo": [
+      ["Monitor CRT", "{n}", "señal compuesta"],
+      ["Conversor HDMI a compuesto", "1", "con splitter si son varios CRT"]
+    ],
+    "pide": [
+      ["Monitores CRT", "Base o mesa firme para {n} monitor(es), 1 contacto por monitor y tirada de video compuesto (RCA / BNC) desde la mesa del VJ."]
+    ]
+  },
+
+  "monitores": {
+    "titulo": "Pantallas / TVs extra",
+    "lado": "salida",
+    "cadena": [
+      {"caja": "Splitter HDMI", "pone": "vj", "via": "HDMI"},
+      {"caja": "Pantallas{xn}", "pone": "conf", "sub": "TVs / monitores", "via": "HDMI"}
+    ],
+    "equipo": [
+      ["Splitter HDMI", "1", "1 entrada a {n} salidas"]
+    ],
+    "pide": [
+      ["Pantallas extra", "{n} pantalla(s) con entrada HDMI, su corriente y la tirada HDMI desde la mesa del VJ: confirmar quién las pone."]
+    ]
+  },
+
+  "proyector": {
+    "titulo": "Proyector",
+    "lado": "salida",
+    "principal": true,
+    "cadena": [
+      {"caja": "Proyector{xn}", "pone": "conf", "sub": "lúmenes: confirmar", "via": "HDMI"},
+      {"caja": "Superficie de\nproyección", "pone": "prod", "via": "luz"}
+    ],
+    "equipo": [],
+    "pide": [
+      ["Proyección", "Proyector con lente para la distancia de tiro del venue, superficie de proyección y punto de colgado o mesa: confirmar quién pone el proyector."]
+    ]
+  },
+
+  "luces_dmx": {
+    "titulo": "Luces por DMX / Art-Net",
+    "lado": "salida",
+    "cadena": [
+      {"caja": "Nodo Art-Net", "pone": "vj", "sub": "red a DMX", "via": "Ethernet"},
+      {"caja": "Luces", "pone": "prod", "sub": "DMX", "via": "DMX"}
+    ],
+    "equipo": [
+      ["Nodo Art-Net a DMX", "1", "con cable de red"]
+    ],
+    "pide": [
+      ["Luces", "Lista de luces con su modo DMX, universo y direcciones, y el cable DMX desde el nodo (o la consola de luces) al rig."]
+    ]
+  }
+}

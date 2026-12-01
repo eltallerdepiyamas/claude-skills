@@ -6,7 +6,27 @@ Claude Code ──stdio──> server/td_mcp_server.py ──HTTP 127.0.0.1:9980
 
 - Sin dependencias (Python 3.8+ de Windows, nada de `pip install`).
 - Solo localhost: TD rechaza IPs que no sean 127.0.0.1/::1, peticiones con `Origin` (navegadores) y sin token.
-- El token se regenera en cada setup y queda en `tools/td_mcp/.token` (no compartirlo).
+- El token es UNO por computadora: vive en `~/.td_mcp/token` (y una copia en `tools/td_mcp/.token` de la carpeta del .toe). Antes se regeneraba en cada setup y en la carpeta del .toe abierto, y al abrir otro show (UI_LAB vs la plantilla) el MCP de la otra carpeta decia "token invalido". No compartirlo.
+
+## Herramientas (v3, 2026-12-01)
+
+| Herramienta | Para que |
+|---|---|
+| `estado` | ping: proyecto, carpeta, version, fps |
+| `listar_nodos` / `leer_red` | hijos de un COMP / la red como diagrama (`<-` entradas, `->` salidas, `{banderas}`, `!!` error, `#` comentario) |
+| `leer_parametros` / `cambiar_parametro` | parametros de un nodo / cambiar uno |
+| `valores_chop` | valores en vivo de un CHOP (audio, MIDI, perform) |
+| `leer_dat` | texto o tabla de un DAT |
+| `buscar` | nodos por nombre, tipo, comentario, texto de DAT o expresion |
+| `errores` | errores y warnings recursivos |
+| `rendimiento` | que cocino en el ultimo cuadro y cuanto cuesta (por contenedor y los mas caros) |
+| `ver_salida` | un TOP como imagen |
+| `correr_script` / `ejecutar_python` | un .py de la carpeta del show / Python directo (bloqueados en Solo lectura) |
+| `textport` (v3) | lo ultimo que salio en el Textport (prints y errores de Python con hora: espejo de sys.stdout / stderr) + errores y avisos de los nodos (Error DAT `errores_log`), agrupados con cuantas veces salieron |
+| `ver_red` (v3) | dibuja la red de un COMP como el editor (cajitas por tipo, cables, recuadros `zona_*`) y lista nodos ENCIMADOS y FUERA de todo recuadro (regla de acomodo) |
+
+Probar cualquiera sin Claude: `python server/td_mcp_server.py probar leer_red '{"ruta": "/project1"}'`.
+Las herramientas nuevas aparecen en Claude Code al reconectar el MCP (sesion nueva o `/mcp`).
 - Único "código arbitrario": `correr_script`, y solo `.py` dentro de `project.folder`.
 - Solo lectura: `/project2/td_mcp` → pestaña MCP → **Solo lectura** bloquea `correr_script` y `cambiar_parametro`.
 - Apagar todo: **Activo** en off (o `op('/project2/td_mcp').destroy()`).

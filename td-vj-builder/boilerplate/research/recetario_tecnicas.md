@@ -71,6 +71,18 @@ Convenciones que usan todas las recetas:
 | Formas a partir de rampas, rotación y polar (DSG3, Navigator, Shapechanger) | [42](#42-formas-y-coordenadas-desde-rampas) |
 | CRT, scanlines, ancho de banda analógico (Basement Vibes) | [43](#43-crt-scanlines-y-ancho-de-banda-analógico) |
 | Reaction-diffusion de scanlines en un solo loop | [44](#44-scanline-reaction-diffusion) |
+| Glitch VGA/HDMI por sync roto (CHA/V, DIY) | [45](#45-glitch-vgahdmi-sin-sync) |
+| Patch por nodos de 1 V (Structure, "TD en Eurorack") | [46](#46-patch-por-nodos-de-1-v) |
+| Hypno: feedback con dos osciladores centrales y mirror | [47](#47-hypno-feedback-con-osciladores) |
+| Mini-framebuffer a baja resolución (Shadebob, Pong) | [48](#48-mini-framebuffer-de-baja-resolución) |
+| Color por fase de subportadora (YUV, Mainbow, Videomancer) | [49](#49-color-en-yuv-por-fase-de-subportadora) |
+| Rainbow drift por error de genlock (Mainbow GLITCH A/B) | [50](#50-rainbow-drift-por-error-de-genlock) |
+| PM muestreada por línea / S&H por scanline (Mainbow) | [51](#51-pm-muestreada-por-línea) |
+| Scanimate warp por línea (Elastica, Videomancer) | [52](#52-scanimate-warp-por-línea) |
+| Technicolor misreg (Glorious, Videomancer) | [53](#53-technicolor-misreg) |
+| Posterize + Bayer dither (Stipple, Videomancer) | [54](#54-posterize--bayer-dither) |
+| Simetrías en el loop (mirror/tile/reflect/polar, Memory Palace) | [55](#55-simetrías-en-el-loop) |
+| CV generativo: Turing, Logistic, Euclidean (Videomancer) | [56](#56-cv-generativo-turing-logistic-euclidean) |
 
 ---
 
@@ -801,6 +813,141 @@ fuente (el sello o un oscilador 36) mezclada al 5-10 %. A media resolución y fl
 `u_kick` re-siembra, `u_low` = cantidad de blur.
 **Evitar.** Que llene todo: decay o máscara circular.
 **Estado.** nueva (variante rápida de 8 sin simulación química).
+
+### 45. Glitch VGA/HDMI sin sync
+**Qué es.** Un monitor que recibe pulsos de sync "equivocados" (frecuencia o duty cycle fuera de spec) no puede reconstruir el cuadro: la imagen se parte en bandas, se desplaza, se repite, se vuelve estática de barras. Es el glitch "roto de verdad", distinto de un filtro VHS.
+**Quién.** CHA/V DIY (Jonas Bers), kit schematics abiertos; Gieskes *3TrinsRGB+1*; broken VGA/HDMI de la demoscena ([CHA/V repo](https://github.com/jonasbers/chav)).
+**Cómo en TD.** No hay sync real que romper, pero se emula: shader con dos rampas X e Y de frecuencia desacoplada del cuadro (`uv.x + hdrift*u_time`, `uv.y + vdrift*u_time`), que se envuelven con `fract` y disparan "restart" de línea por puntos aleatorios (`step(hash12(uv.y + t), 0.01)`). Añadir chroma separada que corre a otra velocidad. Barras horizontales = `fract(uv.y + n*hash)` donde n cambia por frame. La fuente va cualquier TOP.
+**Rig.** S1 intensidad · S2 velocidad del drift · S3 cantidad de restarts por cuadro · S4 cruce de tintas · S5 **ratio H/V del drift** (de rayas finas a bandas gruesas). `u_kick` = restart masivo (todo el cuadro se parte una vez).
+**Rendimiento.** Trivial.
+**Evitar.** Strobe por los restarts (si pasan de 10/segundo). Usar solo en secciones de ataque.
+**Estado.** nueva.
+
+### 46. Patch por nodos de 1 V
+**Qué es.** La tesis del Structure: cada operación es un nodo con entrada y salida 0-1 V (o 0-1 float en nuestro caso), y un patch se construye cableando. Es exactamente TouchDesigner, pero con la disciplina LZX: todo mono, intercambiable, con el colorizer **solo al final**.
+**Quién.** Erogenous Tones *Structure* ([Analogue Haven](https://analoguehaven.com/erogenous-tones/structure)); LZX en general.
+**Cómo en TD.** Usar la librería 35 como contrato: `library/lzx/*.tox` con una entrada TOP mono y una salida TOP mono; un visual es un COMP con esos .tox cableados; un archivo `.json` por patch lo reconstruye con el builder. Permite "cargar un patch" como preset.
+**Rig.** Cada patch es una base; los 5 sliders se eligen de las perillas del patch (la "firma" en S5 es la perilla que más lo define).
+**Rendimiento.** Más pases que un GLSL monolítico: fusionar los nodos vecinos del grafo cuando se pueda.
+**Evitar.** Un patch de 20 nodos: pierde el motivo (preferir 4-7 densos).
+**Estado.** nueva como infraestructura; parcial en el `.tox` del VVeb.
+
+### 47. Hypno: feedback con osciladores
+**Qué es.** Dos osciladores de forma modulables en escala, rotación y color se mezclan dentro de un loop de feedback con ganancia central: a baja ganancia hay forma estática, al subir la forma se come su cola y "respira"; invertir la ganancia (a la izquierda del tope) crea patrones complementarios que alternan. Es distinto de 40 porque la seed misma pulsa.
+**Quién.** Sleepy Circuits *Hypno* (standalone, dos VCOs de forma + feedback + mirroring) ([Gearnews](https://www.gearnews.com/hypno-trippy-voltage-controlled-visual-oscillator-for-eurorack-or-desktop)).
+**Cómo en TD.** `seed = max(osc1(uv), osc2(R(uv, θ)))` (dos osciladores con rotación relativa) → mezcla con `prev` (Feedback TOP) con ganancia α (0..1) → mirror vertical/horizontal por un switch (`mix(fb, fb.yx, u_mirror)`) → colorizer. Invertir: `fb = mix(prev, 1-prev, u_neg)`.
+**Rig.** S1 ganancia central (0.9 tope) · S2 velocidad de los osc · S3 rotación relativa · S4 cruce · S5 **mirror / tile** (0 nada, 0.5 mirror H, 1 mirror XY). `u_kick` = invierte la ganancia un cuadro.
+**Rendimiento.** Trivial.
+**Evitar.** Ganancia ≥ 1 (saturación). Mantener 0.85-0.95.
+**Estado.** nueva; distinto a 40 por los osciladores como seed activa.
+
+### 48. Mini-framebuffer de baja resolución
+**Qué es.** Correr todo el patch a una resolución diminuta (64×36, 128×64, 256×128) y escalar con nearest a 1080p: aparece el grano de píxel grueso del Videomancer, Scrolls en bit, Shadebob y Pong. El feedback a esa escala guarda una memoria entera en 128 kbit, como un FPGA real.
+**Quién.** LZX *Videomancer* (Shadebob 64×36, Pong, programs con buffers de 128×64 a 4 bit, de czartroniks en [community-programs](https://github.com/lzxindustries/videomancer-community-programs)).
+**Cómo en TD.** GLSL TOP con `Resolution` fija pequeña (`128 72`) y `Output Filter = Nearest`; luego Up Res TOP a 1080p nearest. Feedback a la res baja. Lógica por `texelFetch(prev, ivec2(px))`. El límite de BRAM se recrea: el buffer cabe bien en memoria.
+**Rig.** S1 intensidad · S2 velocidad · S3 ancho del "salto" por frame · S4 cruce · S5 **resolución base** (32..256). Ideal con 41 (lógica XOR) y 54 (Bayer).
+**Rendimiento.** Baratísimo (es resolución mínima); upscaling nearest es gratis.
+**Evitar.** Interpolación lineal en el upscaling (mata el look).
+**Estado.** nueva como infraestructura.
+
+### 49. Color en YUV por fase de subportadora
+**Qué es.** En NTSC/PAL el color no se guarda como RGB: se guarda como una onda de croma superpuesta a la luma, cuya **fase** respecto al burst da el hue y cuya **amplitud** da la saturación. Trabajar en YUV deja hacer trucos imposibles en HSB: drift de hue por línea, rainbowing por desync, misreg entre U y V.
+**Quién.** Chroma Cauldron *Mainbow* (fase de subportadora con 74HC123, chroma rectangular); LZX *Videomancer* (YUV 4:4:4 10 bit internamente); histórico NTSC/PAL.
+**Cómo en TD.** `vec3 yuv = vec3(luma(uv), U(uv), V(uv))` → procesar U y V por separado (desplazar su fase, cuantizar, mezclar) → `rgb = mat3(1, 1, 1, 0, -0.395, 2.032, 1.140, -0.581, 0) * yuv`. Para hue por fase: `U = sat*cos(TAU*hue + drift), V = sat*sin(...)`. Al final **sigue mapeando a la paleta** del rig: usar la luma para `colorize2` y meter el hue drift como modulador del cruce, no como RGB libre.
+**Rig.** S1 sat · S2 velocidad del drift · S3 misreg U vs V · S4 cruce de paleta · S5 **hue base**. `u_low` = saturación.
+**Rendimiento.** Trivial.
+**Evitar.** Salir del rig con arcoíris puro: siempre pasar por la paleta.
+**Estado.** nueva como receta; soporta 50 y 53.
+
+### 50. Rainbow drift por error de genlock
+**Qué es.** Si la subportadora de color del generador no está enganchada al burst de la entrada, acumula fase a lo largo de la línea y del cuadro: aparecen rayas horizontales arcoíris que se desplazan. En el Mainbow es literal el switch GLITCH A/B. En TD lo recreamos como fase de hue que depende de la y y del tiempo.
+**Quién.** Chroma Cauldron *Mainbow* (GLITCH A/B) ([manual](https://github.com/RussellKramer/Mainbow)); cualquier VCR descalibrado.
+**Cómo en TD.** Sobre 49: `hue = base + k * (uv.y * freq + t * drift)`; `freq` controla cuántas rayas, `drift` las desplaza. Para dos modos (A y B): A = rayas finas lentas (freq alta, drift bajo); B = bandas gruesas rápidas (freq baja, drift alto). Combina bien con una fuente de luma externa.
+**Rig.** S1 intensidad · S2 drift temporal · S3 freq (rayas por pantalla) · S4 cruce · S5 **modo A/B/OFF** (switch). `u_kick` = alterna A↔B.
+**Rendimiento.** Trivial.
+**Evitar.** Freq > 100 (aliasing); dejar esto solo en secciones de ataque.
+**Estado.** nueva.
+
+### 51. PM muestreada por línea
+**Qué es.** En un sinte analógico típico la **phase modulation** (PM) ocurre por pixel: cambias la fase continuamente. En el Mainbow, en cambio, la PM solo se muestrea al **reset de línea (X) o de cuadro (Y)**: toda la línea comparte una sola fase, lo que da los patrones zig-zag "muestreados" tan característicos. Es un sample-and-hold al tempo de la scanline.
+**Quién.** Chroma Cauldron *Mainbow* (modos X y Y del selector de PM).
+**Cómo en TD.** `phase_y = hash11(floor(uv.y * u_res.y))` o `phase_y = modCV(floor(uv.y*u_res.y))` donde `modCV` es la señal moduladora cuantizada por línea. Luego `osc = oscSin(uv.x, freq, phase_y)`. Para modo Y: `phase_y = modCV(floor(t * 60))` (cambia una vez por cuadro). Trabaja con cualquier CV (u_bass, LFO, hash) en el muestreador.
+**Rig.** S1 amplitud · S2 velocidad del muestreador · S3 profundidad de la modulación · S4 cruce · S5 **modo X/Y/Scroll** (dimensión del S&H). `u_low` = profundidad.
+**Rendimiento.** Trivial (un hash por línea).
+**Evitar.** Mezclar con PM continua: el look muestreado es lo que lo hace.
+**Estado.** nueva.
+
+### 52. Scanimate warp por línea
+**Qué es.** El "warp" del Scanimate (y del program Elastica del Videomancer) no es un warp 2D: cada línea horizontal se desplaza una cantidad distinta `uv.x += amp*sin(uv.y*freq + phase)`. La imagen se vuelve una tira de goma que ondula.
+**Quién.** LZX *Videomancer* program **Elastica** (scanimate warp); histórico Scanimate (1970s).
+**Cómo en TD.** `uv.x += u_amp * sin(TAU*(uv.y * u_freq + u_time * u_rate))`; `color = texture(fuente, uv)`. Con `u_amp` modulado por bajos y `u_freq` de 0.5 a 20, todos los looks "de titular 70s".
+**Rig.** S1 amplitud · S2 rate temporal · S3 freq (ondas verticales) · S4 cruce · S5 **fase inicial** o **modo (sin / cuadrada / diente)**. `u_low` = amp.
+**Rendimiento.** Trivial.
+**Evitar.** Amplitud > 0.3 (el contenido se pierde).
+**Estado.** nueva.
+
+### 53. Technicolor misreg
+**Qué es.** En la impresión Technicolor, las tres separaciones (una por color primario) nunca quedaban perfectamente registradas: el resultado es borde cromático, halos de otro color alrededor de la figura. El program **Glorious** del Videomancer lo recrea con tres copias de la señal YUV con offsets distintos.
+**Quién.** LZX *Videomancer* program **Glorious** (manual + TOML en el repo del SDK); histórico Technicolor three-strip.
+**Cómo en TD.** `yuv1 = yuv(fuente, uv + off1); yuv2 = yuv(fuente, uv + off2); yuv3 = yuv(fuente, uv + off3);` → recombinar con máx por canal. En RGB directo funciona también: `r = texture(uv + or).r; g = texture(uv + og).g; b = texture(uv + ob).b;`.
+**Rig.** S1 intensidad (= cuánto se separan) · S2 rotación de los offsets · S3 radio del offset · S4 cruce · S5 **modo (RGB puro / YUV misreg)**. `u_mid` = radio.
+**Rendimiento.** Trivial (tres texture reads).
+**Evitar.** Offsets que giran: queda mareado. Prefierir estáticos o lentos.
+**Estado.** nueva.
+
+### 54. Posterize + Bayer dither
+**Qué es.** Cuantizar la luma a N niveles (posterize) y, antes de cuantizar, sumar una matriz de dithering de Bayer para que las zonas intermedias se vean como un patrón retículado en vez de un salto duro. Es el program **Stipple** (Pop Art Posterize) del Videomancer, y la base del look "Game Boy" o Warhol.
+**Quién.** LZX *Videomancer* program **Stipple**; técnica clásica Bayer (1973).
+**Cómo en TD.** `float b = bayer8x8(ivec2(gl_FragCoord.xy));` (matriz 8×8 escalada a 0..1) → `lum_q = floor((lum + b/N) * N) / N`. Con 2 niveles = pop art puro; con 4-8 = retrato.
+**Rig.** S1 intensidad del dither · S2 velocidad (nada, puede ser ∅) · S3 escala de la matriz (nitidez del patrón) · S4 cruce · S5 **niveles** (2..8). Audio: `u_kick` = +1 nivel por un cuadro.
+**Rendimiento.** Trivial.
+**Evitar.** Interpolación bilineal después del posterize (destruye el dither).
+**Estado.** nueva.
+
+### 55. Simetrías en el loop
+**Qué es.** Un loop de feedback (40) procesado con una simetría (mirror H, mirror V, mirror XY, tile 2×2, reflect polar) por vuelta: la textura va creciendo en un patrón de kaleidoscopio. Es el corazón del Memory Palace / VVeb y de buena parte del look Hypno.
+**Quién.** LZX *Memory Palace* y *Vessel* ([lzxindustries.net/modules](https://lzxindustries.net/modules)); emulado en TD como VVeb (ya en `modulos/lzx_vveb`).
+**Cómo en TD.** Dentro del loop de feedback: `uv_s = simetria(uv, modo)` donde `modo` elige entre mirror(abs), tile(fract), reflect(abs-centrado), polar(atan+length). Luego `prev = texture(fb, T(uv_s))`. Aplicar ANTES del feedback, no al salir.
+**Rig.** S1 ganancia · S2 rotación por vuelta · S3 zoom · S4 cruce · S5 **modo de simetría** (0..4). `u_kick` cambia de modo.
+**Rendimiento.** Trivial.
+**Evitar.** Combinar dos simetrías duras (kaleidoscopio geométrico rechazado): usar una a la vez.
+**Estado.** ya instalado (VVeb como FX global); nueva como receta estándar para visuales.
+
+### 56. CV generativo: Turing, Logistic, Euclidean
+**Qué es.** El Videomancer trae 23 operadores de modulación que no son LFOs: Turing (shift register binario que avanza o muta por probabilidad), Logistic (iteración x = r·x·(1-x), caos controlable por r), Euclidean (distribución uniforme de k pulsos en n pasos). Como CV para un parámetro, generan modulación menos "respiratoria" que un LFO y menos aleatoria que ruido.
+**Quién.** LZX *Videomancer* (modulation operators); teoría clásica (Turing 1950, Logistic map 1976, Euclidean rhythms Toussaint 2004).
+**Cómo en TD.**
+- **Turing**: un `string` de 16 bits en CHOP (Table DAT + Expression); cada pulso (`u_kick` o tempo), desplaza el bit más alto, con probabilidad `p` muta el nuevo bit. El valor CV = suma pesada de los 16 bits / 65535.
+- **Logistic**: `x = r * x * (1 - x)` iterado una vez por frame; r ∈ [3.5, 4] da el régimen caótico. Perfecto para un parámetro que "camine" sin repetirse.
+- **Euclidean**: patrón pre-calculado de k/n con `bjorklund`; el CV es 0 ó 1 en cada paso.
+En TD van como Script CHOP con una celda de estado.
+**Rig.** Por parámetro (no por visual): cualquiera de los 5 sliders puede atarse a un CV generativo. Botón "Turing / Logistic / Euclidean / OFF" en la pestaña `Audio` del hub.
+**Rendimiento.** Trivial.
+**Evitar.** Cuatro parámetros con el mismo generador (todos caminan igual): usa distintos seeds.
+**Estado.** nueva como infraestructura (`modulos/cv_generativo` candidato).
+
+---
+
+## Equipo → recetas
+
+Mapa de "si quiero recrear X equipo, qué recetas de la G monto":
+
+| Equipo | Recetas que lo componen |
+|---|---|
+| **LZX Videomancer** (programs oficiales) | 35 (la librería es el fundamento) + por program: Howler → 40+55; Sabattier → 37; STIC → 54+49; Elastica → 52; Glorious → 53; Stipple → 54; Scramble → 45; Isotherm → 38+49; Shadebob → 48; Pong → 48+41 |
+| **LZX Vidiot / Visual Cortex / Chromagnon** | 35 todo el patch + 40 (Memory Palace) + 38 colorizer + 42 formas |
+| **LZX Memory Palace / VVeb** | 40 + 55 + 42 + 38 (ya como módulo del rig) |
+| **Chroma Cauldron Mainbow v1/v2** | 36 + 37 (fold 3-bit) + 49 + 50 + 51 + 38 (alpha) + 43 (compuesto NTSC) |
+| **Sleepy Circuits Hypno** | 47 + 55 + 38 |
+| **Erogenous Tones Structure** | 46 (es literal su tesis) + lo que se escriba dentro |
+| **Syntonie VU003R / CBV64 / DFR** | 35 + 37 + 38 (encoder) |
+| **Reverse Landfill** | 35 subset según cada módulo |
+| **Critter & Guitari ETC / EYESY** | 36 + 42 + 38 (los sketches son GLSL mini) |
+| **Andrei Jay VIDEO_WAAAVES / WAAAVE_POOL** | 40 puro + 55 (symmetries en el loop) |
+| **CHA/V, Gieskes 3TrinsRGB+1** | 45 + 41 (glitch de bits) |
+| **Rutt/Etra** histórico | 39 |
+| **Sandin IP** histórico | 35 completo (es el papá de 35) |
+| **Jones Colorizer** | 38 (dejar los keyers por banda de luma como base del colorizer) |
 
 ---
 

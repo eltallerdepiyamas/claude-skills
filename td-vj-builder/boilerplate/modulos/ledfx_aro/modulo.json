@@ -1,0 +1,17 @@
+{
+  "nombre": "ledfx_aro",
+  "version": "3.0",
+  "origen": "Casa Bacardi x Corona Capital (2026-11-21)",
+  "familia": "ledfx",
+  "descripcion": "ARO: luz en la orilla de cada bocina que gira al tempo, desfasada de una a otra (como los aros LED de la casa). Formas: giro, alternado, varios, kick, doble, crece, persecucion, dos tintas y las limpias segmentos / marcas / trazo (las unicas que elige auto_capa). Segunda capa, orden 60.",
+  "requiere": [
+    "led_slices"
+  ],
+  "detecta": [
+    "/project1/slices/aro_led"
+  ],
+  "ui": null,
+  "opcional": [
+    "auto_capa"
+  ]
+}
