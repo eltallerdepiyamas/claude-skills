@@ -4,7 +4,7 @@
 
 ## Usar
 
-1. Recursos (una vez por computadora): carpeta `01. FREELANCE/_recursos_td/ia/` con `modelos/depth_anything_v2_small_fp16.onnx` y `python/` (onnxruntime-directml 1.24.4 para Python 3.11). Se busca sola hacia arriba de la carpeta del show; otra ruta: **Carpeta de recursos IA** en la página.
+1. Una vez por computadora, fuera de TD: `python control/preparar_ia.py` (onnxruntime + modelos en `D:/td_ia` o `C:/td_ia`, revisados con su huella). Antes de un show: `python control/preparar_ia.py --revisar`. `_recursos_td/ia` en Drive queda de respaldo: ahi los archivos grandes se cortaron (2026-12-01).
 2. `proyecto.json` → `"modulos": {"ia_profundidad": true}` y `armar.py` (o instalar a mano con `modulos.py`).
 3. **show → Profundidad → Modo**. **Cámara (TOP)**: por default la Camara unica (`SLOT_UNICA`), la misma de las escenas SINGLE CAM.
 4. En un shader o escena: `op('/project2/ia_profundidad/out1')` (350×196, r16float; muestrear con filtro lineal).

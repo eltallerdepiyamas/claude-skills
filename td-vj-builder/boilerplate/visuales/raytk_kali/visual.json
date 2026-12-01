@@ -1,0 +1,82 @@
+{
+  "nombre": "raytk_kali",
+  "titulo": "RayTK Kali",
+  "descripcion": "Fractal 3D por raymarching (RayTK, kaliGenerator) que gira y se tuerce, en los colores de la paleta.",
+  "mood": [
+    "arquitectonico",
+    "hipnotico",
+    "3D"
+  ],
+  "tags": [
+    "RayTK",
+    "raymarching",
+    "fractal",
+    "3D"
+  ],
+  "sliders": [
+    {
+      "rol": "intensidad",
+      "nombre": "Intensity",
+      "uniform": "u_intensity",
+      "min": 0.0,
+      "max": 1.5,
+      "default": 1.0,
+      "hace": "exposicion (y golpe del audio)"
+    },
+    {
+      "rol": "velocidad",
+      "nombre": "Speed",
+      "uniform": "u_speed",
+      "min": 0.0,
+      "max": 0.06,
+      "default": 0.015,
+      "hace": "vueltas por segundo (tope 0.06: mas rapido marea)"
+    },
+    {
+      "rol": "distorsion",
+      "nombre": "Twist",
+      "uniform": "u_twist",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.25,
+      "hace": "torsion del fractal"
+    },
+    {
+      "rol": "color",
+      "nombre": "Tono",
+      "uniform": "u_tono",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.8,
+      "hace": "0 = material de RayTK, 1 = todo en la paleta (Color1 sombras, Color2 luces)"
+    },
+    {
+      "rol": "firma",
+      "nombre": "Angulo",
+      "uniform": "u_angulo",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.0,
+      "hace": "angulo del fractal: cambia la estructura entera"
+    }
+  ],
+  "audio": true,
+  "feedback": false,
+  "led": true,
+  "led_nota": "Con Escala baja sale textura muy fina (aliasing en LED): para LED, Escala >= 0.8.",
+  "licencia": "RayTK de t3kt (CC BY 4.0: dar credito en los creditos del show). Shader de acabado propio.",
+  "show": "PLANTILLA (Issue #16)",
+  "requiere": [
+    "RayTK-0.41.tox en _recursos_td/raytk o D:/td_ia/raytk (lo carga setup.py en /raytk)"
+  ],
+  "gpu_ms": {
+    "PC-SEBAS": {
+      "ms": 5.0,
+      "total_ms": 5.7,
+      "fps": 30.0,
+      "fecha": "2026-12-01",
+      "td": "2023.11600",
+      "lab": "BOILERPLATE.19 (prueba, sin guardar)"
+    }
+  }
+}

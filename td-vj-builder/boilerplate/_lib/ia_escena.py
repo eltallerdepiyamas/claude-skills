@@ -9,6 +9,7 @@ Que hace:
   - agrega al GLSL del layout las entradas de la IA, en este orden despues de las camaras:
       mascara      -> /project2/ia_recorte/out1      (blanco = persona)
       profundidad  -> /project2/ia_profundidad/out1  (blanco = cerca)
+      pintura      -> /project2/ia_pintura/out1      (la camara pintada, 640x360 estirada: mismas coordenadas)
     Con una camara: sTD2DInputs[0] = camara, [1] = mascara (o profundidad), [2] = profundidad (si van las dos).
   - uniforms uIaMascara / uIaProf = 1 cuando la IA ya tiene imagen fresca, 0 si no (modulo apagado, cargando
     o no instalado): el shader enseña la camara normal en vez de negro.
@@ -25,16 +26,37 @@ except ImportError:
 import tdvj_core as core
 
 MODULOS = {'mascara': ('ia_recorte', 'uIaMascara', 'usa_ia_recorte'),
-           'profundidad': ('ia_profundidad', 'uIaProf', 'usa_ia_profundidad')}
+           'profundidad': ('ia_profundidad', 'uIaProf', 'usa_ia_profundidad'),
+           'pintura': ('ia_pintura', 'uIaPintura', 'usa_ia_pintura')}
 
 
-def conectar(comp, mascara=False, profundidad=False):
+ESCENA = '/project2/base17/escena_modular'
+LEER = {'float': 'c.par.%s.eval()', 'int': 'int(c.par.%s.eval())',
+        'bool': 'bool(c.par.%s.menuIndex)', 'menu': 'c.par.%s.menuIndex'}
+
+
+def ligar(ligas):
+    """Parametros de la IA A LA MANO en la escena (pedido del usuario, 2026-12-01): cada parametro del show
+    (show > Recorte / Profundidad / Pintura) toma el valor de la ESCENA AL AIRE que lo tenga; si la escena al aire
+    no lo tiene, su default. Asi SILUETA y NIEBLA no se pelean por la misma dureza del recorte.
+    ligas = [(parametro del show, parametro de la escena, 'float' | 'int' | 'bool' | 'menu')]. Los 'bool' y 'menu'
+    en la escena son extras tipo menu (tdvj_core: (Par, uniform, 'menu', [etiquetas], indice))."""
+    S = op('/project2/show')
+    for sp, ep, tipo in ligas:
+        p = getattr(S.par, sp, None) if S is not None else None
+        if p is None:
+            continue
+        p.expr = ("(lambda c: %s if c is not None and hasattr(c.par, %r) else %r)"
+                  "(op(%r).op(str(op(%r).par.Modoescena.eval())))" % (LEER[tipo] % ep, ep, p.default, ESCENA, ESCENA))
+
+
+def conectar(comp, mascara=False, profundidad=False, pintura=False):
     g = comp.op('glsl_layout')
     if g is None:
         raise ValueError('%s no tiene glsl_layout (correr build_layout antes)' % comp.path)
     for t in [t for t in comp.tags if t.startswith('usa_ia_')]:
         comp.tags.remove(t)
-    pedidas = [k for k, quiero in (('mascara', mascara), ('profundidad', profundidad)) if quiero]
+    pedidas = [k for k, quiero in (('mascara', mascara), ('profundidad', profundidad), ('pintura', pintura)) if quiero]
     specs = []
     y = -130 * len(g.inputs) - 100
     for k in pedidas:

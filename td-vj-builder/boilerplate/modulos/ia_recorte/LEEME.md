@@ -4,7 +4,7 @@
 
 ## Usar
 
-1. Recursos (una vez por computadora): `01. FREELANCE/_recursos_td/ia/` con `modelos/rvm_mobilenetv3_fp32.onnx` y `python/` (onnxruntime-directml). Son los mismos que usa `ia_profundidad`.
+1. Una vez por computadora, fuera de TD: `python control/preparar_ia.py` (onnxruntime + modelos en `D:/td_ia` o `C:/td_ia`, revisados con su huella). Antes de un show: `python control/preparar_ia.py --revisar`. `_recursos_td/ia` en Drive queda de respaldo: ahi los archivos grandes se cortaron (2026-12-01).
 2. `proyecto.json` → `"modulos": {"ia_recorte": true}` y `armar.py` (o a mano con `modulos.py`).
 3. **show → Recorte → Modo**. **Cámara (TOP)**: por default la Camara unica (`SLOT_UNICA`), la misma de las escenas SINGLE CAM. Lee cualquier TOP: capturadora, video o la cadena de la escena.
 4. Salidas:
