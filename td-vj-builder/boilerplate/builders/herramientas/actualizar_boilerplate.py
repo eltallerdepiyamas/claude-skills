@@ -33,9 +33,12 @@ PASOS = [
     ('modulos de proyecto.json', 'modulos/instalar_proyecto.py'),
     ('golpes de audio (kick / snare)', 'builders/herramientas/setup_golpes_audio.py'),
     ('valores al abrir (proyecto.json -> al_abrir)', 'builders/herramientas/setup_al_abrir.py'),
+    ('libreria de shaders (shader_lib)', 'builders/herramientas/setup_shader_lib.py'),
     ('UI', 'builders/herramientas/setup_ui.py'),
     ('ventana de perform', 'builders/herramientas/ajustar_ventana_perform.py'),
     ('orden de pestanas del hub', 'builders/herramientas/setup_orden_pestanas.py'),
+    ('desencimar nodos de /project2', 'builders/herramientas/desencimar_project2.py'),
+    ('recuadros de titulo de /project2', 'builders/herramientas/recuadros_project2.py'),
 ]
 CUADROS = 15
 

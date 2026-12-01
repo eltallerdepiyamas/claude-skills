@@ -19,7 +19,7 @@ Poner al dia el `.toe` de la PLANTILLA (armar.py no corre aqui): `builders/herra
 - **TouchDesigner:**
   - Trabajo largo = un paso por cuadro.
   - **Nunca** correr modelos de IA dentro del proceso de TD (lo tumbo): proceso aparte + memoria compartida, como `ia_profundidad`.
-  - Ruido en shaders sin `fract(sin(...))` (sale en cuadros en la RTX 2060): hash de Dave Hoskins.
+  - Shaders: ruido, formas (SDF) y color vienen de la libreria: `#include </project2/shader_lib/ruido>` (`shaders/lib/`). Nada de `fract(sin(...))` (sale en cuadros en la RTX 2060).
   - Leer un TOP desde Python con `numpyArray(delayed=True)` (no frena el cuadro).
   - El storage (`store`) se guarda con el `.toe`: un estado "abierto" se reabre al abrir el archivo (usar el pid).
   - En Drive el `.toe` sin numero puede quedar cortado: ante la duda, el numerado mas alto.

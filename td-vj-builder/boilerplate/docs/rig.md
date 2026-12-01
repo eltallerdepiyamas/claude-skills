@@ -6,6 +6,7 @@ _Parte de `CLAUDE.md` (dividido el 2026-12-01 para no cargar todo en cada sesion
 
 - Visuales `base1-16` -> `switch2` -> `master_visuales`.
 - `base17` = escena limpia; FX `base18-32` -> `switch23` -> `master_fx`.
+- FX de fabrica: base18 Trama · base19 Howler FX · **base20-27 pack ISF** (Vidvox, MIT; `tools/isf/pack_inicial.py` los escribe): 20 Mala senal (TV vieja) · 21 JPEG roto · 22 Glitch de cortes · 23 Aberracion cromatica · 24 Caleidoscopio · 25 Onda de choque · 26 Caricatura · 27 Duotono. En los 8: 1 Mezcla · 2 Velocidad · 3 distorsion propia · 4 Tinte (Tinta de la paleta) · 5 firma propia. Libres para FX nuevos: base28-32.
 - `/project1`: `select47`, `select2` -> FX globales -> `color_final` -> `ndiout1`.
 - Hub `/project2/show`: color, audio (siempre mono) y resolucion.
 - Salidas: `master_<que manda>`. Acomodo: de arriba a abajo, una fila por cadena.

@@ -164,6 +164,10 @@ def cuadro():
         _M['leido'] = hecho
         _M['t_leido'] = time.time()
         _M['t_cuadros'] = (_M['t_cuadros'] + [time.time()])[-30:]
+        f0 = _M.setdefault('enviado', {}).pop(hecho, None)     # cuadro de la imagen que dio esta mascara
+        if f0 is not None:                                     # edad de la mascara al salir (Issue #6, halo)
+            lat = absTime.frame - f0
+            _M['lat'] = lat if 'lat' not in _M else _M['lat'] * 0.8 + lat * 0.2
         parent().op('ia').cook(force=True)
     if not trabajar():
         return                                           # en espera: modelo cargado, sin gastar GPU
@@ -176,11 +180,24 @@ def cuadro():
     _M['t_envio'] = ahora
     m[CAB:CAB + N_IN] = (np.clip(img[::-1, :, :3], 0, 1) * 255).astype(np.uint8).tobytes()
     _M['seq'] += 1
+    env = _M.setdefault('enviado', {})
+    env[_M['seq']] = absTime.frame - 1                   # numpyArray(delayed=True) = la imagen del cuadro anterior
+    for k in [k for k in env if k < _M['seq'] - 20]:
+        env.pop(k)
     struct.pack_into('<I', m, 12, _M['seq'])
 
 
 def salida():
     return _M.get('ultima')
+
+
+def retraso():
+    """Cuadros que se retrasa la camara para que empate con la mascara (out3). 0 si no hay mascara fresca."""
+    if not _S().par.Iarecsync.eval() or not listo():
+        return 0
+    # tope 7 (decision 2026-12-01): medido 11 cuadros a 14 recortes/s; con 11 no queda halo pero la camara va
+    # ~370 ms tarde y la boca no empata con el audio. Con 7 queda poquito halo solo en movimientos rapidos.
+    return int(round(min(max(_M.get('lat', 0.0), 0.0), 7)))
 
 
 def estado():
@@ -199,7 +216,8 @@ def estado():
     t = _M.get('t_cuadros') or []
     por_s = (len(t) - 1) / max(t[-1] - t[0], 1e-3) if len(t) > 1 else 0.0
     ms = struct.unpack_from('<d', _M['m'], 40)[0]
-    return '%s · %.0f por segundo · %.0f ms' % (txt.upper() or 'CARGANDO', por_s, ms) if por_s else (txt.upper() or 'CARGANDO MODELO')
+    sync = (' · camara retrasada %d cuadros' % retraso()) if _S().par.Iarecsync.eval() else ''
+    return ('%s · %.0f por segundo · %.0f ms%s' % (txt.upper() or 'CARGANDO', por_s, ms, sync)) if por_s else (txt.upper() or 'CARGANDO MODELO')
 '''
 
 CB = r'''# ia_callbacks — Script TOP de ia_recorte: copia la ultima mascara del worker
@@ -310,7 +328,16 @@ rc = nodo(glslTOP, 'recortado', 800, -200)
 pr = nodo(textDAT, 'recortado_pixel', 800, -50)
 pr.text = RECORTADO
 rc.par.pixeldat = pr
-rc.inputConnectors[0].connect(sel)
+# CAMARA EN SINCRONIA (Issue #6): la mascara llega unos cuadros tarde y dejaba un halo detras del brazo; un Cache
+# TOP retrasa la camara la edad medida de la mascara (ia_lib.retraso()). out3 = esa camara (las escenas de recorte la usan).
+rt = nodo(cacheTOP, 'retraso', 200, -200)
+rt.inputConnectors[0].connect(sel)
+rt.par.cachesize = 8
+rt.par.outputindex.expr = "-op('ia_lib').module.retraso()"
+rt.par.active = True
+o3 = nodo(outTOP, 'out3', 400, -350)
+o3.inputConnectors[0].connect(rt)
+rc.inputConnectors[0].connect(rt)
 rc.inputConnectors[1].connect(mk)
 rc.par.format = 'rgba8fixed'
 o2 = nodo(outTOP, 'out2', 1000, -200)
@@ -356,13 +383,14 @@ nuevo('Iarecdureza', lambda n: pg.appendFloat(n, label='Dureza del borde (0 = su
 nuevo('Iarecsuave', lambda n: pg.appendFloat(n, label='Suavizado en el tiempo (0 = nada)'), 0.2, normMin=0, normMax=0.9, clampMin=True, min=0, clampMax=True, max=0.95)
 nuevo('Iarecinvertir', lambda n: pg.appendToggle(n, label='Invertir (quitar al artista, dejar el fondo)'), False)
 # medido 2026-12-01 en RTX 2060: solo recorte a 26/s = +10 ms a TD; con profundidad tambien, TD bajaba a 20 fps
+nuevo('Iarecsync', lambda n: pg.appendToggle(n, label='Retrasar la camara para que empate con la mascara (sin halo)'), True)
 nuevo('Iarecvel', lambda n: pg.appendInt(n, label='Recortes por segundo (menos = mas GPU para TD)'), 15, normMin=5, normMax=30, clampMin=True, min=2, clampMax=True, max=60)
 nuevo('Iarecrecursos', lambda n: pg.appendFolder(n, label='Carpeta de recursos IA (vacio = buscar _recursos_td)'), '')
 nuevo('Iarecestado', lambda n: pg.appendStr(n, label='Estado'), '')
 S.par.Iarecestado.expr = "op('/project2/ia_recorte/ia_lib').module.estado() if absTime.frame >= 0 else ''"
 S.par.Iarecestado.readOnly = True
 secciones(S, 'Recorte', [('Hiarec', 'RECORTE DEL ARTISTA CON IA', ['Iarecmodo', 'Iarecfuente']),
-                         ('Hiarecaj', 'AJUSTES', ['Iarecdureza', 'Iarecsuave', 'Iarecinvertir', 'Iarecvel', 'Iarecrecursos']),
+                         ('Hiarecaj', 'AJUSTES', ['Iarecdureza', 'Iarecsuave', 'Iarecinvertir', 'Iarecsync', 'Iarecvel', 'Iarecrecursos']),
                          ('Hiareclee', 'LECTURA', ['Iarecestado'])])
 # ESCENAS: SILUETA es de este modulo; NIEBLA (de ia_profundidad) usa el recorte para proteger al artista:
 # si ya esta, se reconstruye para conectarle la mascara. Sin escena_modular (show sin camaras) no hay escenas.

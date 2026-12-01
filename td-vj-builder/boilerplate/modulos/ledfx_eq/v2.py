@@ -203,7 +203,16 @@ def pico_nodos():
     dt.par.resolutionw, dt.par.resolutionh = 512, 513
     dt.par.format = 'rgba16float'
     dt.inputConnectors[0].connect(pk)
-    dt.inputConnectors[1].connect(C.op('base_logo'))
+    # el logo lo crea slices_acabado (va despues); sin el, un logo vacio para que eq_datos compile
+    # (2026-12-01: sin esto, ledfx_eq tronaba en armar.py y se saltaban los modulos que siguen)
+    logo = C.op('base_logo')
+    if logo is None:
+        logo = C.op('eq_sin_logo') or C.create(constantTOP, 'eq_sin_logo')
+        logo.par.outputresolution = 'custom'
+        logo.par.resolutionw, logo.par.resolutionh = 8, 8
+        logo.par.alpha = 0
+        logo.nodeX, logo.nodeY = x + 400, y - 450
+    dt.inputConnectors[1].connect(logo)
     pk.nodeX, pk.nodeY = x + 200, y - 150
     fb.nodeX, fb.nodeY = x, y - 150
     pt.nodeX, pt.nodeY = x + 200, y - 300

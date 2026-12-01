@@ -34,3 +34,7 @@ control/*_log.csv
 control/soak_log.csv
 control/preshow_reporte.txt
 control/rider/contacto.json
+control/prueba_humo_reporte.txt
+_referencia/isf_vidvox/
+_referencia/isf_td/
+control/memorias.json

@@ -62,6 +62,7 @@ Se hace en un show; si sirve, se sube aquí como módulo (y a su espejo `td-vj-b
 | `vig_watchdog` | Si TD truena o se congela, el vigilante externo (`control/watchdog.py`) lo reabre y regresa a lo que estaba al aire; aviso al cel por ntfy | — (`ctl_celular` opcional) |
 | `ia_profundidad` | Profundidad de una cámara normal con IA (Depth Anything V2), en proceso aparte; blanco = cerca | `_recursos_td/ia` |
 | `ia_recorte` | Recorta al artista de la cámara sin pantalla verde (Robust Video Matting), en proceso aparte; máscara y cámara recortada | `_recursos_td/ia` |
+| `ui_memorias` | Memorias por visual: guardar el visual al aire en 4 lugares y regresar de golpe o con morph de 1-8 compases al BPM; Stream Deck `MEMORIA|n` | — (`audio_tempo` opcional) |
 | `ledfx_giro` | Giro por bocina: cada slice gira su contenido como un disco (igual, alternado, ola, paso por kick), recorte circular | `led_slices` o `led_salida` |
 | `ledfx_respira` | Respiración: la luz sube y baja con el compás (suave, latido, ola por las bocinas), sin strobe | `led_slices` o `led_salida` |
 | `audio_tempo` | BPM y fase de tiempos desde el kick; sigue en los breaks | — |

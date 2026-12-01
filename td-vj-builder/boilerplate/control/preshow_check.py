@@ -163,7 +163,7 @@ def rendimiento():
 # ── 6. MIDI ───────────────────────────────────────────────────────────────────────────────
 @seguro('MIDI')
 def midi():
-    nombres = {'midi_midiin1': 'MIDI Mix', 'midi_midiin2': 'BeatStep'}
+    nombres = {'midi_midiin1': 'MIDI Mix', 'midi_midiin1_crudo': 'MIDI Mix', 'midi_midiin2': 'BeatStep'}
     ins = [o for o in R2.findChildren(type=CHOP, maxDepth=1) if o.OPType == 'midiinCHOP' or o.OPType == 'midiinmapCHOP']
     if not ins:
         poner('ok', 'MIDI', 'el show no usa MIDI')
