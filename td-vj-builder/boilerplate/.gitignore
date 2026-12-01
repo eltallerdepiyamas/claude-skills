@@ -13,6 +13,7 @@ Backup/
 *.wav
 *.aif
 *.jpg
+!visuales/*/thumb.jpg
 *.jpeg
 *.png
 *.exr
@@ -38,3 +39,4 @@ control/prueba_humo_reporte.txt
 _referencia/isf_vidvox/
 _referencia/isf_td/
 control/memorias.json
+control/xl_datos.json

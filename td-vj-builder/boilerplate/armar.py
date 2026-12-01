@@ -75,12 +75,12 @@ print('  [ok] resolucion', S.par.W.eval(), S.par.H.eval(), '· camaras', E.par.I
 mods = cfg.get('modulos', {})
 if not mods.get('escena_modular', True):
     paso('solo visuales', 'builders/herramientas/solo_visuales.py')
+paso('visuales del catalogo (proyecto.json -> visuales)', 'visuales/colocar.py')
 paso('visuales, FX, escenas y UI', 'builders/build_all.py')
 if mods.get('escena_modular', True):
     paso('menu de escenas', 'builders/herramientas/registrar_layouts.py')
     paso('entradas con la paleta', 'builders/herramientas/setup_entradas.py')
-if not mods.get('escena_modular', True):
-    paso('paleta en show', 'builders/herramientas/paleta_show.py')
+paso('paleta en show (Color A / B: tinta de los LED; en solo visuales tambien de los visuales)', 'builders/herramientas/paleta_show.py')
 paso('reset MIDI (ch1n26 visual · ch1n27 color)', 'builders/herramientas/setup_midi_reset.py')
 paso('ensayo (pestana REC)', 'builders/herramientas/setup_ensayo.py')
 paso('monitor MIDI (pestana MIDI con panic)', 'builders/herramientas/setup_midi_monitor.py')

@@ -29,6 +29,16 @@
     "ctl_celular": false,
     "_nota": "visuales / fx / escena_modular = partes del rig. Lo demas = carpetas de modulos/ (ver modulos/LEEME.md); true = se instala con armar.py, con sus dependencias."
   },
+  "visuales": {
+    "_nota": "CATALOGO DE VISUALES (visuales/, docs/visuales.md). Vacio = los visuales de la plantilla como estan. lista = nombres de visuales/<nombre> en orden (base1, base2, ...); filtro agrega los que cumplan (tags y mood: todos deben estar; solo_led; max_ms = ms de GPU en esta compu segun la prueba de humo); cuantos = tope. Ver que escogeria: python visuales/catalogo.py --escoger",
+    "lista": [],
+    "filtro": {
+      "tags": [],
+      "solo_led": false,
+      "max_ms": null
+    },
+    "cuantos": null
+  },
   "resolucion": {
     "w": 1920,
     "h": 1080

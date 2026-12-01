@@ -1,34 +1,3 @@
-# setup_base3_sandin_ip.py — Sandin Image Processor (Dan Sandin, 1973).
-# Patch "video arte 70s": rampa radial + osc FM + wavefolder + colorizer por bandas estilo Jones/Sandin.
-# Idempotente. Uso: Text DAT con File = este .py -> Run Script (o build_all.py).
-import sys, importlib
-LIB = project.folder + '/_lib'
-if LIB not in sys.path:
-    sys.path.insert(0, LIB)
-import tdvj_core
-importlib.reload(tdvj_core)
-
-CONFIG = dict(
-    base='base3',
-    shader='shaders/visuales/sandin_ip.glsl',
-    source=None,
-    five_slots=[
-        ('Intensity', 'u_intensity', 0.0, 1.5,  0.9),    # S1 gain
-        ('Speed',     'u_speed',     0.0, 3.0,  1.0),    # S2 scroll de la rampa
-        ('Fold',      'u_fold',      0.0, 6.0,  2.0),    # S3 wavefolder (Stairs)
-        ('Tono',      'u_tono',      0.05, 0.95, 0.5),   # S4 cruce de paleta
-        ('Bandas',    'u_bandas',    2.0, 8.0,  5.0),    # S5 firma: bandas del colorizer
-    ],
-    signature_extras=[
-        ('Softness',  'u_softness',  0.005, 0.2, 0.03),  # suavidad del keyer
-        ('Rotspeed',  'u_rotspeed',  -1.0,  1.0, 0.2),   # rotacion del campo
-        ('Warp',      'u_warp',      0.0,   1.0, 0.3),   # warp no lineal
-    ],
-    color_uniforms=[
-        ('Color1', 'u_color1', (0.98, 0.42, 0.18)),
-        ('Color2', 'u_color2', (0.95, 0.10, 0.70)),
-        ('Color3', 'u_color3', (0.0,  0.0,  0.0)),
-    ],
-)
-
-tdvj_core.build_visual(**CONFIG)
+# [catalogo] colocado desde visuales/sandin_ip -> base3 (lo escribe visuales/colocar.py: editar el paquete, no este archivo)
+p = project.folder + '/visuales/sandin_ip/setup.py'
+exec(compile(open(p, encoding='utf-8').read(), p, 'exec'), dict(globals(), BASE='base3'))

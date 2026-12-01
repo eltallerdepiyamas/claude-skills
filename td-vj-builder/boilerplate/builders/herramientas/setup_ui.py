@@ -1325,6 +1325,13 @@ _p = project.folder + '/builders/herramientas/ui_barra.py'
 if os.path.exists(_p):
     exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
 
+# Stream Deck + XL: lo que ensena la UI -> control/xl_datos.json (control/gen_companion_xl.py arma el XL como su espejo)
+_p = project.folder + '/control/xl_exportar.py'
+if os.path.exists(_p):
+    try:
+        exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
+    except Exception as _e:
+        print('[aviso] xl_exportar:', _e)
 # al final, ya con los botones de los modulos: pestanas como al abrir (una sola encendida por grupo)
 try:
     ui.op('ui_lib').module.tab('show', 'audio' if ui.op('btn_show4_audio') is not None else 'hub')

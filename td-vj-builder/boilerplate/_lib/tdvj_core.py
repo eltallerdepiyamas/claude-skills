@@ -698,7 +698,7 @@ def _rebuild_ui():
     show = root.op('show')
     pasos = ['builders/herramientas/setup_ui.py']
     if show is not None and getattr(show.par, 'Colorar', None) is not None:
-        pasos.insert(0, 'builders/herramientas/paleta_show.py')     # show solo visuales: liga la paleta de la base nueva
+        pasos.insert(0, 'builders/herramientas/paleta_show.py')     # solo visuales: liga la paleta de la base nueva (con escenas no toca visuales)
     for rel in pasos:
         path = project.folder + '/' + rel
         if not os.path.isfile(path):
