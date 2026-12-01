@@ -9,7 +9,7 @@
 # de paneles con el ancho que traiga, asi nunca se encima. Correr solo: exec desde el Textport o el MCP.
 U = op('/project2/ui_perform')
 
-ACCIONES = ['btn_preshow', 'btn_deshacer', 'btn_guardar', 'btn_candadoaj', 'btn_modoshow', 'btn_thumbs', 'btn_resetfb']   # izq -> der
+ACCIONES = ['btn_deshacer', 'btn_guardar', 'btn_candadoaj', 'btn_modoshow', 'btn_thumbs', 'btn_resetfb']   # izq -> der
 ESTADOS = ['btn_ctl_mix', 'btn_ctl_xl', 'btn_ctl_bs', 'btn_fxcam', 'btn_piloto', 'btn_led_estado', 'btn_salida', 'bar_fps']   # FX CAMARA: setup_ui.py (2026-12-01)
 PANELES = ['btn_titulosver', 'btn_setlistver']
 IZQUIERDA = ['bar_bloque', 'bar_cancion', 'bar_sigue', 'titulo']

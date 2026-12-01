@@ -22,6 +22,10 @@ uniform float uModo;         // 5 firma      · 0-2   0 niebla · 1 curvas de ni
 uniform float uHue;          // extra · color de la niebla / las lineas (paleta)
 uniform float uCerca;        // extra · 0-1  donde empieza lo cercano
 uniform float uLineas;       // extra · 4-40 cuantas curvas de nivel
+uniform float uContraste;   // extra de la IA (lo lee el modulo, no el shader)
+uniform float uSuaveprof;   // extra de la IA (lo lee el modulo, no el shader)
+uniform float uInvertirprof;   // extra de la IA (lo lee el modulo, no el shader)
+uniform float uDureza;   // extra de la IA (lo lee el modulo, no el shader)
 uniform vec3  uColor1;
 uniform vec3  uColor2;
 uniform vec3  uColor3;

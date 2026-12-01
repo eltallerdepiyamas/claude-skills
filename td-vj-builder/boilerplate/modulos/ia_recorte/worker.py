@@ -2,7 +2,7 @@
 # Mismo esquema que ia_profundidad/worker.py: lo arranca TD con su python.exe; si truena, TD sigue.
 #   python.exe -I worker.py <memoria> <modelo.onnx> <carpeta python de ia> <downsample_ratio>
 # Memoria (archivo mmap en %TEMP%), cada lado escribe SOLO sus campos:
-#   TD:     0 magic · 4 alto · 8 ancho · 12 in_seq · 20 parar · 24 td_t · 28 reset
+#   TD:     0 magic · 4 alto · 8 ancho · 12 in_seq · 20 parar · 24 td_t (double, 24-31) · 96 reset
 #   worker: 16 out_seq · 32 worker_t · 40 ms · 48 estado (32 bytes)
 #   despues de 128 bytes: imagen RGB uint8 (de arriba a abajo), luego alfa float32 (1 = persona).
 import mmap
@@ -56,7 +56,7 @@ def main():
         if u32(m, 20) or ahora - f64(m, 24) > 10:      # TD pidio parar o dejo de latir
             break
         struct.pack_into('<d', m, 32, ahora)
-        r = u32(m, 28)
+        r = u32(m, 96)
         if r != reset_visto:                           # cambio de camara / corte: olvidar lo anterior
             reset_visto, rec = r, [cero] * 4
         seq = u32(m, 12)

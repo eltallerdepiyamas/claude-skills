@@ -35,14 +35,24 @@ CONFIG = dict(
         ('Hue',      'uHue',      'paleta', None, 0, 'Color del contorno'),
         ('Huefondo', 'uHuefondo', 'paleta', None, 3, 'Color del fondo'),
         ('Oscuro',   'uOscuro',   0.0, 1.0, 0.6, 'Oscurecer fondo (modo camara)'),
+        # los del RECORTE aqui mismo (pedido del usuario); mandan sobre show > Recorte con esta escena al aire
+        ('Dureza',   'uDureza',   0.0, 0.97, 0.3, 'Dureza del borde (0 = suave, 1 = duro)'),
+        ('Suave',    'uSuave',    0.0, 0.9, 0.2, 'Suavizado del borde'),
+        ('Invertir', 'uInvertir', 'menu', ['No', 'Si: quitar al artista, dejar el fondo'], 0, 'Invertir'),
+        ('Recortes', 'uRecortes', 4.0, 30.0, 15.0, 'Recortes por segundo (menos = mas GPU para TD)'),
     ],
     colors=[],
 )
 
 
+LIGAS = [('Iarecdureza', 'Dureza', 'float'), ('Iarecsuave', 'Suave', 'float'),
+         ('Iarecinvertir', 'Invertir', 'bool'), ('Iarecvel', 'Recortes', 'int')]
+
+
 def run():
     comp = layout_core.build_layout(**CONFIG)
     ia_escena.conectar(comp, mascara=True)
+    ia_escena.ligar(LIGAS)
 
 
 run()

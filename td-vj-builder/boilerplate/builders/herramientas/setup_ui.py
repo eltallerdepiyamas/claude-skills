@@ -1314,11 +1314,14 @@ _L('     ui: ui_control_vivo')
 _p = project.folder + '/builders/herramientas/ui_control_vivo.py'
 if os.path.exists(_p):
     exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
-# CHECK PRE-SHOW: boton en la barra + hoja con el semaforo (control/preshow_check.py)
-_L('     ui: ui_preshow')
-_p = project.folder + '/builders/herramientas/ui_preshow.py'
-if os.path.exists(_p):
-    exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
+# CHECK PRE-SHOW: QUITADO de la UI (2026-12-01, pedido del usuario: la hoja se quedaba abierta encima de VISUAL y
+# ESCENA y "estaba rara"). El check sigue por fuera: control/preshow_check.py. Aqui solo se borra lo que habia.
+for _n in ('btn_preshow', 'btn_preshow_hoja', 'uimod_preshow'):
+    _o = ui.op(_n)
+    if _o is not None:
+        for _d in list(_o.docked):
+            _d.destroy()
+        _o.destroy()
 # barra de arriba: al ultimo, ya con los botones y pastillas de todos los modulos (nada encimado)
 _L('     ui: ui_barra')
 _p = project.folder + '/builders/herramientas/ui_barra.py'

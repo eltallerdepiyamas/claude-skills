@@ -170,6 +170,14 @@ def _extra(page, spec):
         if created:
             p.val = p.default
         return p
+    if mn == 'menu':        # (Par, uniform, 'menu', [etiquetas], indice default[, etiqueta]): el shader recibe el indice
+        p, created = _upsert(page, 'Menu', name, label)
+        p.menuNames = ['m%d' % i for i in range(len(mx))]
+        p.menuLabels = list(mx)
+        p.default = 'm%d' % int(dflt or 0)
+        if created:
+            p.val = p.default
+        return p
     return _float(page, name, label, mn, mx, dflt)
 
 
@@ -562,6 +570,8 @@ def _slot_specs(comp, five_slots, extras, colors):
         name, uni, mn, mx = spec[:4]
         if mn == 'paleta':      # menu de la paleta: indice -> 0.02 / 0.22 / 0.42 / 0.62 / 0.82 (cae en su color con pal(u*5))
             e = "(parent().par.%s.menuIndex + 0.1) / 5.0" % name if getattr(comp.par, name, None) is not None else None
+        elif mn == 'menu':      # menu propio: el indice tal cual
+            e = "parent().par.%s.menuIndex" % name if getattr(comp.par, name, None) is not None else None
         else:
             e = _slot_expr(comp, name, mn, mx, audio=False)
         specs.append((uni, [e]) if e else None)

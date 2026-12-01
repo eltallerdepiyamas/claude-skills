@@ -74,6 +74,16 @@ def recursos():
     return ''
 
 
+def pyia():
+    """onnxruntime para el worker: el de D:/td_ia (disco local) o _recursos_td/ia/python.
+    El local va primero: el de _recursos_td vive en Google Drive y su DLL dejo de cargar (2026-12-01)."""
+    ia = recursos()
+    for c in ('D:/td_ia/venv_onnx/Lib/site-packages', 'C:/td_ia/venv_onnx/Lib/site-packages', (ia + '/python') if ia else ''):
+        if c and os.path.isdir(os.path.join(c, 'onnxruntime')):
+            return c
+    return ''
+
+
 def corriendo():
     p = _M.get('proc')
     return p is not None and p.poll() is None
@@ -83,12 +93,15 @@ def arrancar():
     if corriendo():
         return
     ia = recursos()
-    modelo = ia + '/modelos/depth_anything_v2_small_fp16.onnx'
+    modelo = next((c for c in ('D:/td_ia/modelos/depth_anything_v2_small_fp16.onnx', 'C:/td_ia/modelos/depth_anything_v2_small_fp16.onnx', ia + '/modelos/depth_anything_v2_small_fp16.onnx') if os.path.exists(c)), '')     # local primero: en Drive quedaron cortados (2026-12-01)
     if not ia or not os.path.exists(modelo):
         _M['error'] = 'no encuentro _recursos_td/ia (modelo)'
         return
     if not sys.platform.startswith('win'):
         _M['error'] = 'por ahora solo Windows (DirectML)'
+        return
+    if not pyia():
+        _M['error'] = 'no encuentro onnxruntime (D:/td_ia o _recursos_td/ia/python)'
         return
     for k in ('m', 'f'):                                  # la memoria de un worker que se cayo
         try:
@@ -111,7 +124,7 @@ def arrancar():
     struct.pack_into('<d', m, 24, time.time())
     py = app.binFolder + '/python.exe'
     worker = project.folder + '/modulos/ia_profundidad/worker.py'
-    proc = subprocess.Popen([py, '-I', worker, mem, modelo, ia + '/python'],
+    proc = subprocess.Popen([py, '-I', worker, mem, modelo, pyia()],
                             creationflags=0x08000000, stdout=subprocess.DEVNULL,
                             stderr=open(os.path.join(tempfile.gettempdir(), 'td_ia_profundidad.log'), 'w'))
     _M.update({'m': m, 'f': f, 'proc': proc, 'seq': 0, 'leido': 0, 'error': '', 'mem': mem,

@@ -18,6 +18,10 @@ uniform float uFondo;        // 5 firma      · 0-3   0 color plano · 1 bandas 
 uniform float uHue;          // extra · color del contorno (paleta)
 uniform float uHuefondo;     // extra · color del fondo (paleta)
 uniform float uOscuro;       // extra · 0-1  cuanto se oscurece el fondo en el modo camara oscura
+uniform float uDureza;   // extra de la IA (lo lee el modulo, no el shader)
+uniform float uSuave;   // extra de la IA (lo lee el modulo, no el shader)
+uniform float uInvertir;   // extra de la IA (lo lee el modulo, no el shader)
+uniform float uRecortes;   // extra de la IA (lo lee el modulo, no el shader)
 uniform vec3  uColor1;
 uniform vec3  uColor2;
 uniform vec3  uColor3;

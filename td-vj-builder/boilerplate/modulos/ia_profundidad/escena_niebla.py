@@ -35,6 +35,11 @@ CONFIG = dict(
         ('Hue',    'uHue',    'paleta', None, 2, 'Color de la niebla'),
         ('Cerca',  'uCerca',  0.0, 1.0, 0.55, 'Donde empieza lo cercano'),
         ('Lineas', 'uLineas', 4.0, 40.0, 14.0, 'Curvas de nivel (cuantas)'),
+        # los de la IA aqui mismo (pedido del usuario); mandan sobre show > Profundidad / Recorte con esta escena al aire
+        ('Contraste',   'uContraste',   0.3, 3.0, 1.0, 'Contraste (mas = solo lo cercano sale de la niebla)'),
+        ('Suaveprof',   'uSuaveprof',   0.0, 0.95, 0.3, 'Suavizado de la profundidad'),
+        ('Invertirprof', 'uInvertirprof', 'menu', ['No', 'Si: la niebla queda adelante'], 0, 'Invertir la profundidad'),
+        ('Dureza',      'uDureza',      0.0, 0.97, 0.3, 'Dureza del borde del artista (recorte)'),
     ],
     colors=[],
 )
@@ -44,6 +49,8 @@ def run():
     comp = layout_core.build_layout(**CONFIG)
     # las dos: la profundidad pone la niebla y el recorte (mas rapido) protege al artista de la silueta fantasma
     ia_escena.conectar(comp, mascara=True, profundidad=True)
+    ia_escena.ligar([('Iaprocontraste', 'Contraste', 'float'), ('Iaprosuave', 'Suaveprof', 'float'),
+                     ('Iaproinvertir', 'Invertirprof', 'bool'), ('Iarecdureza', 'Dureza', 'float')])
 
 
 run()

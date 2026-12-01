@@ -1,0 +1,12 @@
+{
+  "nombre": "ia_pintura",
+  "version": "1.0",
+  "origen": "BOILERPLATE_TD (2026-12-01, Issue #19)",
+  "familia": "ia",
+  "descripcion": "La camara PINTADA con IA (fast neural style: mosaico, caramelo, lluvia, cubista, puntillismo) en un proceso aparte: si la IA truena, TD sigue. Salida /project2/ia_pintura/out1 (640x360). Pagina Pintura del show. Necesita _recursos_td/ia/python (onnxruntime) y los modelos <estilo>-dyn.onnx (preparar_modelos.py). Modo Automatico: la IA solo trabaja con su escena al aire. Trae la escena PINTURA (single cam). Solo Windows por ahora.",
+  "requiere": [],
+  "detecta": "/project2/ia_pintura",
+  "ui": null,
+  "opcional": [],
+  "licencia": "Modelos fast neural style de onnx/models (Apache-2.0; entrenados con los ejemplos de PyTorch, BSD). Los modelos NO van en el repo. onnxruntime-directml: MIT."
+}

@@ -12,6 +12,7 @@ S = op('/project2/show')
 LOG = F + '/control/armar_log.txt'
 
 PASOS = [
+    ('FX sin builder de fabrica: bases vacias (solo Trama de fabrica)', 'builders/herramientas/vaciar_fx_sin_builder.py'),
     ('visuales, FX, escenas y UI (secciones, menus de paleta)', 'builders/build_all.py'),
     ('reset MIDI', 'builders/herramientas/setup_midi_reset.py'),
     ('ensayo (REC)', 'builders/herramientas/setup_ensayo.py'),

@@ -166,7 +166,7 @@ run()
            lic=LICENCIA, corto=e['titulo'].split(' (')[0], five='\n'.join(fila(s) for s in five), extras='\n'.join(fila(s) for s in extras),
            colores='\n'.join('        (%r, %r, %r),' % c for c in colores))
     open(os.path.join(RAIZ, 'shaders', 'efectos', nombre + '.frag'), 'w', encoding='utf-8').write(frag)
-    bpath = os.path.join(RAIZ, 'builders', 'efectos', 'setup_%s_%s.py' % (e['base'], nombre))
+    bpath = os.path.join(RAIZ, 'builders', 'efectos_disponibles', 'setup_%s_%s.py' % (e['base'], nombre))   # disponibles: no de fabrica (2026-12-01)
     open(bpath, 'w', encoding='utf-8').write(builder)
     return nombre, r['avisos']
 
