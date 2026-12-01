@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__touchdesigner__ver_salida",
+      "mcp__touchdesigner__leer_parametros",
+      "mcp__touchdesigner__errores",
+      "mcp__touchdesigner__estado",
+      "PowerShell(Get-ChildItem *)",
+      "mcp__touchdesigner__listar_nodos",
+      "mcp__Claude_Browser__read_network_requests",
+      "mcp__Claude_Browser__find"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/tools/ci/hook_shader.py\"",
+            "timeout": 30,
+            "statusMessage": "Compilando el shader..."
+          }
+        ]
+      }
+    ]
+  }
+}

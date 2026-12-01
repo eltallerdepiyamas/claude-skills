@@ -33,3 +33,4 @@ control/*_log.txt
 control/*_log.csv
 control/soak_log.csv
 control/preshow_reporte.txt
+control/rider/contacto.json
