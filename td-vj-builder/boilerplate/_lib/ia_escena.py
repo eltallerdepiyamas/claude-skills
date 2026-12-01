@@ -57,6 +57,23 @@ def conectar(comp, mascara=False, profundidad=False):
         comp.tags.add(tag)
         specs.append((uni, [listo]))
         y -= 130
+    # CAMARA EN SINCRONIA (Issue #6): con mascara, la camara de la escena sale de ia_recorte/out3 (retrasada lo que
+    # tarda la mascara) para que no quede halo; solo si el recorte mira la MISMA camara que la escena.
+    if mascara:
+        rec = op('/project2/ia_recorte')
+        cam = comp.op('cam_in_1')
+        show = op('/project2/show')
+        fuente_ia = str(show.par.Iarecfuente.eval()) if show is not None and hasattr(show.par, 'Iarecfuente') else ''
+        if rec is not None and rec.op('out3') is not None and cam is not None:
+            fuente_esc = cam.par.top.eval()
+            fuente_esc = fuente_esc.path if hasattr(fuente_esc, 'path') else str(fuente_esc)
+            if fuente_ia and op(fuente_ia) is not None and op(fuente_ia).path == fuente_esc:
+                cam.par.top = rec.op('out3').path
+                core.log('%s: camara en sincronia con la mascara (ia_recorte/out3)' % comp.name)
+            else:
+                core.warn('%s: el recorte mira %s y la escena %s: sin sincronia (puede verse halo)' % (
+                    comp.name, fuente_ia or '-', fuente_esc))
+
     # bloques de uniforms extra despues de los que puso build_layout
     n0 = 0
     while getattr(g.par, 'vec%dname' % n0, None) is not None and str(getattr(g.par, 'vec%dname' % n0).eval()):

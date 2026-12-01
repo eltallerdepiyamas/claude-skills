@@ -8,7 +8,8 @@ TITULO = 50     # espacio para el titulo arriba
 PAD = r'(constant|logic|chopexec)(\d+|_pad\d+)'
 # (nombre, titulo, color, regex de nombres). El orden importa: el primero que atrapa un nodo se lo queda.
 GRUPOS = [
-    ('zona_midi_entrada', 'MIDI ENTRADA (Beatstep / canales)', (0.35, 0.45, 0.9), r'midi_midiin\d+|bs_canal\w*'),
+    ('zona_midi_entrada', 'MIDI ENTRADA (Beatstep / canales · aprender MIDI)', (0.35, 0.45, 0.9),
+     r'midi_midiin\d+(_crudo)?|midi_tomadas|midi_aprender_\w+|bs_canal\w*'),
     ('zona_midi_tabla', 'MIDI (tabla de notas)', (0.35, 0.45, 0.9), r'MIDI'),
     ('zona_monitor_bases', 'MONITOR DE BASES', (0.6, 0.6, 0.6), r'constant34'),
     ('zona_carpeta', 'CARPETA DE VIDEO / PLAY', (0.6, 0.6, 0.6), r'folder\d+\w*|play'),
@@ -17,11 +18,11 @@ GRUPOS = [
     ('zona_reset_midi', 'RESET MIDI', (0.9, 0.55, 0.25), r'reset_midi_\w+'),
     ('zona_control_p1', 'CONTROL /project1', (0.9, 0.55, 0.25), r'control_p1'),
     ('zona_audio', 'AUDIO (analisis -> master_audio)', (0.75, 0.4, 0.85), r'audio'),
-    ('zona_hub', 'HUB show · UI · MCP', (0.75, 0.4, 0.85), r'show|ui_perform|td_mcp|_respaldo'),
+    ('zona_hub', 'HUB show · UI · MCP', (0.75, 0.4, 0.85), r'show|ui_perform|td_mcp|_respaldo|shader_lib'),
     ('zona_audio_io', 'AUDIO ARCHIVO / SALIDA', (0.75, 0.4, 0.85), r'audiofilein\d+|audiodevout\d+'),
     ('zona_dispositivos', 'DISPOSITIVOS (MIDI y camaras por nombre)', (0.35, 0.45, 0.9), r'midi_devices_sync|devices_fijos_sync'),
     # modulos que viven en /project2 (2026-12-01): en fila a la derecha de AUDIO (modulos/<m>/instalar.py los pone ahi)
-    ('zona_modulos', 'MODULOS · IA y vigia', (0.3, 0.75, 0.8), r'ia_\w+|vig_\w+'),
+    ('zona_modulos', 'MODULOS · IA, vigia y memorias', (0.3, 0.75, 0.8), r'ia_\w+|vig_\w+|ui_memorias'),
     ('zona_visuales', 'VISUALES · una fila por base (pad a la izquierda)', (0.3, 0.8, 0.45),
      r'base\d+|null\d+|vid\d+|switch([3-9]|1\d|2[01])|' + PAD),
     ('zona_salida', 'SALIDA · switch2 (+ fundido del piloto) -> master_visuales', (0.95, 0.3, 0.3), r'switch2|switch23|piloto_\w+|level\d+|out\d+|master_\w+'),

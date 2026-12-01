@@ -27,7 +27,7 @@ TAB_H = 30
 # paginas del hub que NO van en el selector de CONTROLES (tienen pestana o panel propio)
 HUB_FUERA = ('VVeb', 'Piloto', 'Repertorio', 'Vigia', 'Setlist', 'Titulos', 'UFO', 'AVION', 'HUMO', 'Pantallas')   # UFO/AVION/HUMO: pestana CIELO · Pantallas: SALIDA > TEST PATTERN
 # CONTROLES en dos grupos, en orden de uso (lo que no este en ninguno va al final de DURANTE)
-HUB_GRUPOS = (('ANTES DEL SHOW', ('Dispositivos', 'Resolucion', 'Salida', 'MIDI', 'Candado', 'Switcher')),
+HUB_GRUPOS = (('ANTES DEL SHOW', ('Dispositivos', 'Resolucion', 'Salida', 'MIDI', 'Aprender MIDI', 'Candado', 'Switcher')),
               ('DURANTE EL SHOW', ('Audio', 'Tempo', 'Paleta de color', 'Correccion de color', 'Ensayo', 'Logo')))
 # pagina Logo: solo si el show la pide (proyecto.json -> "logo": true)
 HUB_ETIQUETA = {'Correccion de color': 'Correccion de color', 'Paleta de color': 'Paleta de color',

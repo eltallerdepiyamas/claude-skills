@@ -57,7 +57,8 @@ def sync_devices():
         print('[midi_devices] no existe /project2')
         return
     # cualquier midi_midiin sirve para leer la tabla de devices
-    probe = p2.op('midi_midiin1') or p2.op('midi_midiin2') or p2.op('midi_midiin3')
+    # midi_midiin1_crudo = el MIDI In real cuando el modo aprender tomo perillas (midi_aprender_lib.py)
+    probe = p2.op('midi_midiin1_crudo') or p2.op('midi_midiin1') or p2.op('midi_midiin2') or p2.op('midi_midiin3')
     if probe is None:
         print('[midi_devices] no hay ningun midi_midiinN en /project2')
         return
@@ -74,7 +75,7 @@ def sync_devices():
         print('   ', ' | '.join(str(devtable[r, c].val if devtable[r, c] else '') for c in range(devtable.numCols)))
 
     for n, nombres in ORDEN:
-        node = p2.op('midi_midiin%d' % n)
+        node = p2.op('midi_midiin%d_crudo' % n) or p2.op('midi_midiin%d' % n)
         if node is None:
             print('[midi_devices] no existe midi_midiin%d; salto' % n)
             continue

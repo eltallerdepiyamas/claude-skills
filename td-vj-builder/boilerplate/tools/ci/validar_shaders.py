@@ -21,7 +21,22 @@ import tempfile
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 EXT = ('.frag', '.glsl')
-SALTAR = ('_descartados', 'Backup', '.git')      # shaders que ya no se usan
+SALTAR = ('_descartados', 'Backup', '.git', 'lib')      # shaders que ya no se usan · lib/ = piezas sin main
+LIB = os.path.join(RAIZ, 'shaders', 'lib')
+INCLUDE = re.compile(r'^[ \t]*#include\s*</project2/shader_lib/(\w+)>[^\n]*$', re.M)
+
+
+def expandir(txt):
+    """TD resuelve `#include </project2/shader_lib/ruido>` con el DAT de la libreria (setup_shader_lib.py);
+    aqui se pega el archivo shaders/lib/ruido.glsl en su lugar, con #line para no mover los numeros de linea."""
+    def pegar(m):
+        linea = txt.count('\n', 0, m.start()) + 1
+        ruta = os.path.join(LIB, m.group(1) + '.glsl')
+        if not os.path.exists(ruta):
+            return '#error no existe shaders/lib/%s.glsl\n#line %d' % (m.group(1), linea + 1)
+        cuerpo = open(ruta, encoding='utf-8-sig').read()
+        return '#line 1\n%s\n#line %d' % (cuerpo, linea + 1)
+    return INCLUDE.sub(pegar, txt)
 
 PRELUDIO = '''#version 460
 // --- lo que TouchDesigner agrega a un GLSL TOP / GLSL Multi TOP (imitado para validar) ---
@@ -55,6 +70,7 @@ def shaders(args):
 def validar(ruta, exe):
     txt = open(ruta, encoding='utf-8-sig').read()
     txt = re.sub(r'^\s*#version[^\n]*\n', '', txt, count=1)     # TD pone la version; si el archivo trae una, se usa la nuestra
+    txt = expandir(txt)
     with tempfile.NamedTemporaryFile('w', suffix='.frag', delete=False, encoding='utf-8') as t:
         t.write(PRELUDIO + txt)
         tmp = t.name

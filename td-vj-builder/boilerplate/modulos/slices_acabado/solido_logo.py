@@ -77,6 +77,10 @@ else:
     lg = C.op('base_logo') or C.create(moviefileinTOP, 'base_logo')
     lg.par.file = project.folder + '/assets/logo_murcielago.png'
     lg.nodeX, lg.nodeY = g.nodeX, g.nodeY - 200
+    if C.op('eq_datos') is not None:              # ledfx_eq se instalo antes: que su LOGO use el logo de verdad
+        C.op('eq_datos').inputConnectors[1].connect(lg)
+        if C.op('eq_sin_logo') is not None:
+            C.op('eq_sin_logo').destroy()
     # 3) prueba en una copia fuera de la cadena
     td = C.op('_prueba_base_frag') or C.create(textDAT, '_prueba_base_frag')
     td.text = NUEVO

@@ -21,7 +21,7 @@ def toco(k):
 
 
 def conectado(k):
-    o = op(RUTA[k])
+    o = op(RUTA[k] + '_crudo') or op(RUTA[k])     # _crudo = el MIDI In real si el modo aprender tomo perillas
     if o is None:
         return False
     if o.type == 'midiin':                       # MIDI In CHOP: avisa "Could not open the MIDI interface"
@@ -69,7 +69,7 @@ for k, nombre, ruta in hay:
     b.store('tipo', 'TAB')
     b.store('dato', 'show:hub:MIDI')
 
-midis = [r for k, _n, r in hay if op(r).type == 'midiin']
+midis = [r for k, _n, r in hay if op(r).type in ('midiin', 'replace')]   # replace = MIDI Mix con perillas tomadas
 if midis:
     cx = U.create(chopexecuteDAT, 'ctl_midi')
     cx.par.chop = ' '.join(midis)

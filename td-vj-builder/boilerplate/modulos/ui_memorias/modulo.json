@@ -1,0 +1,11 @@
+{
+  "nombre": "ui_memorias",
+  "version": "1.0",
+  "origen": "BOILERPLATE_TD (2026-12-01, Issue #2)",
+  "familia": "ui",
+  "descripcion": "Memorias por visual: guardar como esta el visual al aire en 4 lugares y regresar de golpe o con morph de 1-8 compases al BPM del show. Pagina Memorias del show; Stream Deck MEMORIA|n / MEMORIAGUARDAR|n. Se guardan en control/memorias.json.",
+  "requiere": [],
+  "detecta": "/project2/ui_memorias",
+  "ui": null,
+  "opcional": ["audio_tempo"]
+}
