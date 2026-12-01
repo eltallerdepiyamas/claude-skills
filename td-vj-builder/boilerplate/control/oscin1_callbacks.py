@@ -90,7 +90,7 @@ def showInc(name, delta):
 	else:
 		p.val = p.eval() + float(delta)
 
-FXG = {'bl': '/project1/blend_vis_esc', 'fb': '/project1/feedback_HSV1', 'cb': '/project1/curcuitBending1'}
+FXG = {'fb': '/project1/feedback_HSV1', 'cb': '/project1/curcuitBending1'}
 
 def fxReset(clave):
 	# FX GLOBALES (Stream Deck): todos los pars del FX a su default. Sin On / Preview (no apaga el FX).
@@ -318,6 +318,7 @@ def onReceiveOSC(dat, rowIndex, message, byteData, timeStamp, address, args, pee
 		incPar(parts[2], args[0] if args else 1)
 	return
 
+
 # --- XL (control/instalar_xl_osc.py) ---
 def _xl(cmd, args):
     """Botones del Stream Deck XL (gen_companion_xl.py). No pasa por el candado, igual que la UI."""
@@ -360,24 +361,12 @@ def _xl(cmd, args):
     elif cmd == 'foco':
         _xl_foco(int(a) if a is not None else 1)
         return
-    elif cmd == 'elegir' and a is not None:
-        # XL = espejo de la UI (2026-12-01): "TIPO|dato" -> ui_lib.elegir(TIPO, dato), igual que picar ese boton
-        # (VISUAL|0 · ESCENA|layout_rs_camara_unica · FX|1 · MEZCLA|screen · MEZCLAGOLPE|Golpecctv · TAP| · DESHACER| ...)
-        tipo, _, dato = str(a).partition('|')
-        if ui is not None and tipo:
-            ui.module.elegir(tipo, dato)
     elif cmd == 'reaccion':
         # perilla 6: Reaccion global del audio (hub, pestana Audio) · +1 / -1 = 5 % · 0 = de fabrica (1.0)
         p = getattr(s.par, 'Reaccion', None)
         if p is not None:
             d = float(a) if a is not None else 0.0
             p.val = p.default if d == 0 else min(max(p.eval() + 0.05 * d, p.normMin), p.normMax)
-    elif cmd == 'logotam':
-        # perilla 6 en la pagina LOGOS: tamano estandar del logo (show.Logotamano) · +1 / -1 = 0.01 · 0 = de fabrica
-        p = getattr(s.par, 'Logotamano', None)
-        if p is not None:
-            d = float(a) if a is not None else 0.0
-            p.val = p.default if d == 0 else min(max(p.eval() + 0.01 * d, p.normMin), p.normMax)
     fb = s.op('xl_feedback') if s is not None else None
     if fb is not None:
         try:

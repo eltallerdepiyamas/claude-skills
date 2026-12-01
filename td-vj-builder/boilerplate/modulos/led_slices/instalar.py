@@ -713,47 +713,8 @@ def log(txt):
         pass
 
 
-def ui_monitor():
-    '''Monitor donde esta la UI: la ventana /perform si esta abierta; si no, la ventana principal de TD (se trabaja la
-    UI dentro de TD). La salida nunca va ahi (2026-12-01: le caia encima a la UI y no se alcanzaba ni el boton).'''
-    w = op('/perform')
-    if w is not None and w.isOpen:
-        return int(w.par.monitor.eval())
-    try:
-        cx = ui.windowX + ui.windowWidth / 2.0
-        cy = ui.windowY + ui.windowHeight / 2.0
-    except Exception:
-        return -1
-    xs = [i for i, m in enumerate(monitors) if m.left <= cx <= m.right]
-    if len(xs) > 1:
-        ys = [i for i in xs if min(monitors[i].top, monitors[i].bottom) <= cy <= max(monitors[i].top, monitors[i].bottom)]
-        xs = ys or xs
-    return xs[0] if xs else -1
-
-
 def externos():
-    '''Monitores para la salida: todos MENOS el de la UI (/perform), el mas grande primero (como led_salida).
-    Antes: 'los que no son el principal'; si la UI estaba en otro monitor, la salida le caia encima y la tapaba
-    (2026-12-01). Un solo monitor = la lap sola o el proyector con la tapa cerrada (tapa_cerrada, por tamano).'''
-    if len(monitors) == 1:
-        return tapa_cerrada()
-    ui_m = ui_monitor()
-    libres = [i for i in range(len(monitors)) if i != ui_m]
-    if not libres:
-        return tapa_cerrada()
-    return sorted(libres, key=lambda i: (monitors[i].isPrimary, -monitors[i].width * monitors[i].height))
-
-
-def tapa_cerrada():
-    '''LAPTOP CERRADA (2026-12-01): al cerrar la tapa la pantalla de la lap desaparece y Windows hace principal al
-    proyector; antes eso se leia como 'se perdio la pantalla externa' y la salida se cerraba. Si queda UN monitor del
-    mismo tamano que el externo donde estaba la salida, es el mismo: la salida sigue ahi.'''
-    if len(monitors) == 1 and bool(getattr(C.par, 'Tapacerrada', None) and C.par.Tapacerrada.eval()):
-        return [0]          # switch manual de Corona Capital (control/slices_tapa_cerrada.py): el unico monitor es la LED
-    g = C.fetch('mon_salida', None, search=False)
-    if g and len(monitors) == 1 and (monitors[0].width, monitors[0].height) == tuple(g):
-        return [0]
-    return []
+    return [i for i, m in enumerate(monitors) if not m.isPrimary]
 
 
 def led_armada():
@@ -770,13 +731,12 @@ def colocar(abrir=True):
         if int(C.par.Monitor.eval()) not in sec:
             C.par.Monitor = sec[0]
         m = monitors[int(C.par.Monitor.eval())]
-        C.store('mon_salida', (m.width, m.height))      # para reconocerlo si se cierra la tapa de la lap
         _pon(w, 'justifyoffsetto', 'specifymonitor')
         _pon(w, 'size', 'fill')
         _pon(w, 'borders', False)
         _pon(w, 'alwaysontop', True)
         _pon(w, 'cursorvisible', 'nocursor')
-        _pon(w, 'closeescape', False)       # Esc es solo de la UI; la salida se cierra con Ctrl+Shift+X (2026-12-01)
+        _pon(w, 'closeescape', False)
         donde = 'monitor externo %d (%dx%d)' % (C.par.Monitor.eval(), m.width, m.height)
     else:
         m = monitors[0]
@@ -794,11 +754,9 @@ def colocar(abrir=True):
         donde = 'la lap, ventana de prueba (no hay monitor externo)'
     if abrir:
         if w.isOpen:
-            C.store('cierre_propio', True)          # la cierra el sistema para reabrirla: no es un Esc
             w.par.winclose.pulse()
             run("op('%s').par.winopen.pulse()" % W, delayFrames=3)
         else:
-            C.store('cierre_propio', True)      # la abre el sistema: hasta que abra no es un Esc
             w.par.winopen.pulse()
         log('abre en ' + donde)
     return donde
@@ -810,7 +768,6 @@ def abrir():
         C.par.Slicesarmada = False
         return
     C.par.Slicesarmada = True
-    C.store('cierre_propio', True)              # recien armada: si aun no abre, el vigia la abre (no es Esc)
     colocar(True)
 
 
@@ -838,16 +795,13 @@ def vigilar():
     sec = externos()
     if sec:
         if not w.isOpen:
-            log('abre en el externo (estaba cerrada)')     # armada: siempre se reabre (Esc no la cierra)
+            log('abre en el externo (estaba cerrada)')
             colocar(True)
-            return
-        C.store('cierre_propio', False)
-        if not en_externo(w) or int(C.par.Monitor.eval()) not in sec:
-            log('pasa al externo' + (' (laptop cerrada: sigue en el proyector)' if tapa_cerrada() else ''))
+        elif not en_externo(w) or int(C.par.Monitor.eval()) not in sec:
+            log('pasa al externo')
             colocar(True)
     elif w.isOpen and en_externo(w):
         log('se perdio la pantalla externa: cierra y espera a que vuelva')
-        C.store('cierre_propio', True)
         w.par.winclose.pulse()
 
 

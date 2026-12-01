@@ -34,7 +34,6 @@ PASOS = [
     ('golpes de audio (kick / snare)', 'builders/herramientas/setup_golpes_audio.py'),
     ('valores al abrir (proyecto.json -> al_abrir)', 'builders/herramientas/setup_al_abrir.py'),
     ('UI', 'builders/herramientas/setup_ui.py'),
-    ('Stream Deck XL = espejo de la UI (elegir + variables xl_*)', 'control/instalar_xl_osc.py'),
     ('ventana de perform', 'builders/herramientas/ajustar_ventana_perform.py'),
     ('orden de pestanas del hub', 'builders/herramientas/setup_orden_pestanas.py'),
 ]

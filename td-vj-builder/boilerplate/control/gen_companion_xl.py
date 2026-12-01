@@ -1,58 +1,71 @@
-# gen_companion_xl.py — arma control/streamdeck_xl.companionconfig para el Stream Deck + XL como ESPEJO DE LA UI
-# (2026-12-01). Cada tecla hace lo mismo que su boton en la UI de perform (OSC /td/xl/elegir "TIPO|dato" ->
-# ui_lib.elegir) y se prende igual (variables xl_* que manda TD: control/instalar_xl_osc.py).
+# gen_companion_xl.py — arma control/streamdeck_xl.companionconfig para el Stream Deck + XL
+# (9 x 4 teclas, tira tactil de 6 pantallitas, 6 perillas) a partir de control/show.json.
+# Show de solo visuales (sin escena_modular): una pagina por canal del Beatstep, igual que la UI de perform.
 #
-#   col 1-8, filas 1-2   la PAGINA: VISUAL (16 pads) · ESCENA (16) · FX de camara (16) · MEZCLA (modos + orden + luma)
-#   fila 3 (fija)        FEEDBACK · CIRCUIT · VVEB · FX OFF · GOLPE VISUAL · GOLPE CCTV · GOLPE FX · RESET FEEDBACK
-#   fila 4 (fija)        BLACKOUT · TAP (BPM) · AUTO · DESHACER · MODO SHOW · ABRIR UI · THUMBS · RESET (de la pagina)
-#   col 9                pestanas VISUAL · ESCENA · FX · MEZCLA (la de la pagina encendida; mueve las perillas a esa columna)
-#   tira y perillas 1-5  los 5 parametros de lo enfocado (tocar la pantallita = ese va con el audio) · perilla 6 Reaccion
-# Las filas 3-4, las pestanas y las perillas son iguales en todas las paginas: memoria muscular.
+#   filas 1-2 (col 1-8)  los 16 pads del canal, mismo orden y numero que los thumbs y el Beatstep (8 x 2)
+#   fila 3               COLOR A · COLOR B · AUDIO · SENS - · SENS · SENS + · RESET · RESET FEEDBACK
+#   fila 4               BLACKOUT · MODO SHOW · ABRIR UI · THUMBS · BEATSTEP · DEMO · REC · AL AIRE
+#   columna 9            pestanas: CH9 · CH10 · CH11 (la de la pagina en la que estas, encendida) · FUENTE
+#   pantallitas 1-5      nombre y % de los 5 parametros del visual al aire (tocar = ese va con el audio)
+#   perillas 1-5         mueven esos 5 parametros (2 % por clic) · apretar = valor de fabrica
+#   perilla 6            Reaccion global del audio (hub) · apretar = 100 %
+# Las filas 3-4 y las perillas son iguales en las tres paginas: memoria muscular.
 #
-# Uso:
-#   1. En TD: control/xl_exportar.py (escribe control/xl_datos.json con lo que ensena la UI) y control/instalar_xl_osc.py
-#      (armar.py ya lo corre).
-#   2. Fuera de TD:  python control/gen_companion_xl.py      [streamdeck:XXXX para forzar el ID del XL]
-#   3. Companion: importar control/streamdeck_xl.companionconfig.
-# Respaldo de la version por canales del Beatstep: Backup/gen_companion_xl_por_canales_antes_2026-12-01.py.
+# TD: correr UNA vez control/instalar_xl_osc.py con APPLY = True (perillas, blackout, modo show, reaccion
+# y la marca streamdeck_xl, que evita que TD "presione" una tecla al cambiar de visual desde el Beatstep).
+# Basado en gen_companion_xl.py de LJ Metropolitan (formato de perillas y tira del + XL leido de Companion 5.1).
+#
+# Uso (fuera de TD, desde la carpeta del show):
+#   python control/gen_companion_xl.py                       -> control/streamdeck_xl.companionconfig
+#   python control/gen_companion_xl.py streamdeck:XXXXXXXX   -> fuerza el ID (si hay varios Stream Deck)
 import gzip, json, copy, os, random, string, sys, glob
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(errors='replace')
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'companion_base_export.companionconfig')
-DATOS = os.path.join(HERE, 'xl_datos.json')
+SHOW = os.path.join(HERE, 'show.json')
+BANCOS = os.path.join(HERE, 'bancos.json')
 DST = os.path.join(HERE, 'streamdeck_xl.companionconfig')
 
-if not os.path.exists(DATOS):
-    sys.exit('Falta control/xl_datos.json: corre control/xl_exportar.py en TD.')
-with open(DATOS, encoding='utf-8') as f:
-    D = json.load(f)
+visuales = []
+for f in (BANCOS, SHOW):
+    if os.path.exists(f):
+        with open(f, encoding='utf-8') as h:
+            d = json.load(h)
+        visuales = d if isinstance(d, list) else d.get('visuales', [])
+        if visuales:
+            break
+if not visuales:
+    sys.exit('No hay visuales: corre builders/herramientas/ui_bancos.py en TD (escribe control/bancos.json).')
 
 cfg = json.loads(gzip.open(SRC).read().decode('utf-8'))
 page1 = cfg['pages']['1']
 template = page1['controls']['0']['1']
 OSC = template['steps']['0']['action_sets']['down'][0]['connectionId']
-cfg['instances'][OSC]['config']['targetPort'] = 7010      # OSC In de TD (oscin1 de escena_modular)
-cfg['surfaces'] = {}
+TD_PORT = 7010                       # OSC In de TD; 7000 lo ocupa Resolume Arena
+cfg['instances'][OSC]['config']['targetPort'] = TD_PORT
+cfg['surfaces'] = {}                 # la base trae el Stream Deck chico; el XL lo detecta Companion al conectarlo
 
 GRID_COLS, GRID_ROWS = 9, 6          # + XL en Companion: 9 x 4 teclas · fila 4 = tira (6) · fila 5 = perillas (6)
 FILA_LCD, FILA_PERILLA = 4, 5
-PERILLA_COLS = [0, 2, 3, 5, 6, 8]
+PERILLA_COLS = [0, 2, 3, 5, 6, 8]    # columnas con pantallita / perilla fisica
 COL_TABS = 8
+
 FONT_SIZE, LABEL_SIZE, VALUE_SIZE = 18, 15, 18
 LABEL_GRIS, BLANCO = 0xC8C8C8, 0xFFFFFF
 
-# (apagado, encendido) — los colores de la UI: VISUAL morado · ESCENA azul · FX ambar · SHOW / MEZCLA cian
-MORADO = (0x2A1233, 0xA23BC4)
-AZUL = (0x0F2238, 0x0A85FF)
-AMBAR = (0x33240A, 0xFF9F0A)
-CIAN = (0x0E2E33, 0x40C7D9)
-NARANJA = (0x331A0A, 0xFF7319)       # graves / golpe
-GRIS = (0x262626, 0x5C5C5E)
+# (apagado, encendido) — mismos colores que el de 15 y que la UI
+MORADO = (0x2E1433, 0xA23BC4)        # visuales
+VERDE = (0x10301E, 0x22B35A)         # audio
+GRIS = (0x262626, 0x262626)
 ROJO = (0x3A0C0C, 0xE02424)
+TURQUESA = (0x0E8C8C, 0x14B8B8)      # navegacion
+ROSA = (0x3A0E2A, 0xE63C8A)
+AZUL = (0x14243A, 0x2F7DE1)
 NEGRO = (0x000000, 0x000000)
-VERDE = (0x10301E, 0x22B35A)
+COLOR_A = (0x5A0F18, 0xE01F3D)       # botones de paleta (solo el boton; los colores reales salen del hub)
+COLOR_B = (0x0E3A2E, 0x6DC49A)
 
 
 def nid(n=21):
@@ -70,9 +83,9 @@ def osc(path, kind, value):
             'options': {'path': V(path), k: V(value)}, 'upgradeIndex': 3, 'type': 'action'}
 
 
-def ui(tipo, dato=''):
-    """Lo mismo que picar ese boton en la UI de perform."""
-    return osc('/td/xl/elegir', 's', '%s|%s' % (tipo, dato))
+def setvar(name, value):
+    return {'id': nid(), 'definitionId': 'custom_variable_set_value', 'connectionId': 'internal',
+            'options': {'name': V(name), 'create': V(False), 'value': V(str(value))}, 'type': 'action'}
 
 
 def lit(var, value, color, op='eq'):
@@ -96,7 +109,7 @@ def _text_layer(l, text, size_pct, y, h, valign, color, bold=False):
 
 
 def button(text, colors, actions, latch=None, value=None, bar=None):
-    """text solo = un texto · con value = dos niveles (CATEGORIA gris arriba, VALOR grande abajo)."""
+    """text solo = un texto · con value = dos niveles (CATEGORIA: gris arriba, VALOR grande abajo)."""
     b = copy.deepcopy(template)
     layers = b['style']['layers']
     layers[0]['decoration'] = V('none')
@@ -122,12 +135,12 @@ def button(text, colors, actions, latch=None, value=None, bar=None):
         box['color'] = V(bar)
         layers.insert(layers.index(txt), box)
     b['steps']['0']['action_sets']['down'] = actions
-    lats = latch if isinstance(latch, list) else ([latch] if latch else [])
-    b['feedbacks'] = [lit(v, x, colors[1]) for v, x in lats]
+    b['feedbacks'] = [lit(latch[0], latch[1], colors[1])] if latch else []
     return b
 
 
 def goto(page, surface='self'):
+    """'Surface: Set to page'. page = nombre de pagina; al final se cambia por su NUMERO."""
     return {'id': nid(), 'definitionId': 'set_page', 'connectionId': 'internal',
             'options': {'surfaceId': V(surface), 'page': V(page)}, 'type': 'action'}
 
@@ -141,6 +154,7 @@ def perilla(izq, der, apretar):
 
 
 def _streamdeck_id():
+    """ID del + XL en el Companion de esta compu (la carpeta v* mas nueva de Companion; prefiere el que diga XL)."""
     for a in sys.argv[1:]:
         if a.startswith('streamdeck:'):
             return a
@@ -161,6 +175,7 @@ def _streamdeck_id():
         if xl:
             return xl[0]
         if decks:
+            print('[aviso] ningun Stream Deck dice XL en Companion; uso', decks[0][0])
             return decks[0][0]
     except Exception as e:
         print('[aviso] no pude leer los Stream Deck de Companion:', e)
@@ -169,84 +184,64 @@ def _streamdeck_id():
 
 STREAMDECK = _streamdeck_id()
 
-
-def nombre(t):
-    """'SANDIN IP' -> 'SANDIN\\nIP' (cabe en la tecla)."""
-    return t.upper().replace(' ', '\n')
-
-
-# ---------------------------------------------------------------- paginas
-FOCO = {'VISUAL': 'visual', 'ESCENA': 'layout', 'FX': 'fx'}
-COLOR = {'VISUAL': MORADO, 'ESCENA': AZUL, 'FX': AMBAR, 'MEZCLA': CIAN}
-PAGINAS = ['VISUAL', 'ESCENA'] + (['FX'] if len(D['fx']) > 1 else []) + (['MEZCLA'] if D['mezcla'] else [])
+# ---------------------------------------------------------------- paginas por canal
+GRUPOS = []                              # en el orden de bancos.json: OTROS (CH9), CIRCULARES (CH10), LOGOS (CH11)
+for v in visuales:
+    if v.get('grupo') and v['grupo'] not in GRUPOS:
+        GRUPOS.append(v['grupo'])
+CANAL = {g: next((v['canal'] for v in visuales if v.get('grupo') == g and v.get('canal')), 9 + k) for k, g in enumerate(GRUPOS)}
+PAG = {g: 'CH%d %s' % (CANAL[g], g) for g in GRUPOS}
 
 
-def pads(tipo):
-    lista = {'VISUAL': D['visuales'], 'ESCENA': D['escenas'], 'FX': D['fx']}[tipo][:16]
-    var = {'VISUAL': 'xl_visual', 'ESCENA': 'xl_escena', 'FX': 'xl_fx'}[tipo]
-    out = [button(nombre(p['nombre']), COLOR[tipo], [ui(tipo, p['dato'])], latch=(var, p['dato'])) for p in lista]
-    return out + [None] * (16 - len(out))
+def visual(v):
+    return button(v['nombre'].upper().replace(' ', '\n'), MORADO,
+                  [osc('/td/visual', 'i', v['base']), setvar('visual', v['base'])],
+                  latch=('visual', v['base']))
 
 
-def mezcla():
-    fila1 = [button(nombre(m['etiqueta']), CIAN, [ui('MEZCLA', m['clave'])], latch=('xl_mezcla', m['clave']))
-             for m in D['mezcla'][:8]]
-    fila1 += [None] * (8 - len(fila1))
-    fila2 = [button('CCTV\nARRIBA', AZUL, [ui('MEZCLAORDEN', 'escena')], latch=('xl_orden', 'escena')),
-             button('VISUAL\nARRIBA', MORADO, [ui('MEZCLAORDEN', 'visual')], latch=('xl_orden', 'visual')),
-             button('LUMA\nKEY', CIAN, [ui('MEZCLALUMA', '')], latch=('xl_luma', 'key')),
-             button('LUMA\nINV', CIAN, [ui('MEZCLALUMA', 'inv')], latch=('xl_luma', 'inv')),
-             button('RESET\nLUMA', ROJO, [ui('MEZCLALUMARESET', '')]),
-             None, None, None]
-    return fila1 + fila2
+def tab(g, aqui):
+    """Pestana de canal: la de la pagina en la que estas, encendida (y con barra)."""
+    c = TURQUESA[1] if g == aqui else 0x10302E
+    return button('CH%d' % CANAL[g], (c, c), [goto(PAG[g])], value=g, bar=0xFFFFFF if g == aqui else None)
 
 
-def fila3():
-    f = []
-    for k, lab in (('fb', 'FEEDBACK'), ('cb', 'CIRCUIT\nB.'), ('vveb', 'VVEB')):
-        f.append(button(lab, CIAN, [ui('FXGON', k)], latch=('xl_' + k, 'ON')) if k in D['fxg'] else None)
-    f.append(button('FX\nOFF', GRIS, [ui('FXGOFF', '')]))
-    if D.get('golpe'):
-        f += [button('GOLPE\nVISUAL', NARANJA, [ui('MEZCLAGOLPE', 'Golpevisual')], latch=('xl_golpevisual', 'ON')),
-              button('GOLPE\nCCTV', NARANJA, [ui('MEZCLAGOLPE', 'Golpecctv')], latch=('xl_golpecctv', 'ON')),
-              button('GOLPE\nFX', NARANJA, [ui('MEZCLAGOLPE', 'Golpefx')], latch=('xl_golpefx', 'ON'))]
-    else:
-        f += [None, None, None]
-    f.append(button('RESET\nFEEDBACK', ROJO, [osc('/td/resetfb', 'i', 1)]))
-    return f
+fila3 = lambda: [
+    button('COLOR\nA', COLOR_A, [osc('/td/rampa', 'i', 0)]),
+    button('COLOR\nB', COLOR_B, [osc('/td/rampa', 'i', 1)]),
+    button('AUDIO', VERDE, [osc('/td/audio', 'i', 0)], latch=('mix_audioon', 'ON'), value='$(custom:mix_audioon)'),
+    button('SENS\n-', GRIS, [osc('/td/audiomult', 'i', -1)]),
+    button('SENS', NEGRO, [], value='$(custom:mix_audiomult)'),
+    button('SENS\n+', GRIS, [osc('/td/audiomult', 'i', 1)]),
+    button('RESET', ROJO, [osc('/td/reset', 'i', 1)], value='$(custom:mix_foconombre)'),
+    button('RESET\nFEEDBACK', ROJO, [osc('/td/resetfb', 'i', 1)]),
+]
+fila4 = lambda: [
+    # BLACKOUT: fundido de 0.8 s a negro y de regreso (el de la UI; el candado no lo bloquea)
+    button('BLACKOUT', ROJO, [osc('/td/xl/blackout', 'i', 1)], latch=('blackout', 'ON')),
+    button('MODO\nSHOW', (0x1A1A1A, ROJO[1]), [osc('/td/xl/modoshow', 'i', 1)], latch=('modoshow', 'ON'),
+           value='$(custom:modoshow)'),
+    button('ABRIR\nUI', ROSA, [osc('/td/ui', 'i', 1)]),
+    button('ACTUALIZAR\nTHUMBS', GRIS, [osc('/td/thumbs', 'i', 1)]),
+    button('BEATSTEP', NEGRO, [], value='$(custom:bs_canal)'),
+    button('DEMO', AZUL, [osc('/td/inc/Demo', 'i', 1)], latch=('demo', 'ON'), value='$(custom:demo)'),
+    button('REC', ROJO, [osc('/td/inc/Rec', 'i', 1)], latch=('rec', 'ON'), value='$(custom:rec)'),
+    button('AL AIRE', NEGRO, [], value='$(custom:mix_foconombre)'),
+]
 
 
-def fila4(pagina):
-    reset = {'VISUAL': ui('RESET', 'VISUAL'), 'ESCENA': ui('RESET', 'ESCENA'), 'FX': ui('RESET', 'FX'),
-             'MEZCLA': ui('MEZCLALUMARESET', '')}[pagina]
-    f = [button('BLACKOUT', ROJO, [osc('/td/xl/blackout', 'i', 1)], latch=('blackout', 'ON'))]
-    if D.get('tempo'):
-        f += [button('TAP', VERDE, [ui('TAP', '')], value='$(custom:xl_bpm)'),
-              button('BPM\nAUTO', VERDE, [ui('TAPAUTO', '')], latch=('xl_bpmmodo', 'AUTO'))]
-    else:
-        f += [None, None]
-    f += [button('DESHACER', GRIS, [ui('DESHACER', '')], value='$(custom:xl_deshacer)'),
-          button('MODO\nSHOW', (0x1A1A1A, ROJO[1]), [osc('/td/xl/modoshow', 'i', 1)], latch=('modoshow', 'ON')),
-          button('ABRIR\nUI', GRIS, [osc('/td/ui', 'i', 1)]),
-          button('THUMBS', GRIS, [ui('THUMBS', '')]),
-          button('RESET\n' + pagina, ROJO, [reset])]
-    return f
-
-
-def tab(p, aqui):
-    c = COLOR[p][1] if p == aqui else COLOR[p][0]
-    acc = [goto(p)] + ([osc('/td/foco', 's', FOCO[p])] if p in FOCO else [])
-    return button(p, (c, c), acc, bar=0xFFFFFF if p == aqui else None)
-
-
-def tira_y_perillas():
+def tira_y_perillas(grupo=''):
     lcd, per = [], []
     for i in range(1, 6):
-        b = button('$(custom:mix_p%dn)' % i, GRIS, [osc('/td/audio', 'i', i)], value='$(custom:mix_p%dv)' % i)
+        b = button('$(custom:mix_p%dn)' % i, MORADO, [osc('/td/audio', 'i', i)], value='$(custom:mix_p%dv)' % i)
         b['feedbacks'] = [lit('mix_audio', i, VERDE[1])]          # verde = ese parametro va con el audio
         lcd.append(b)
         per.append(perilla([osc('/td/xl/dial%d' % i, 'i', -1)], [osc('/td/xl/dial%d' % i, 'i', 1)],
                            [osc('/td/xl/reset%d' % i, 'i', 1)]))
+    if 'LOGOS' in grupo:      # en las paginas de logos la perilla 6 es el TAMANO LOGO estandar (show.Logotamano)
+        lcd.append(button('TAMANO\nLOGO', ROJO, [osc('/td/xl/logotam', 'i', 0)], value='$(custom:logotam)'))
+        per.append(perilla([osc('/td/xl/logotam', 'i', -1)], [osc('/td/xl/logotam', 'i', 1)],
+                           [osc('/td/xl/logotam', 'i', 0)]))
+        return lcd, per
     lcd.append(button('REACCION', VERDE, [osc('/td/xl/reaccion', 'i', 0)], value='$(custom:reaccion)'))
     per.append(perilla([osc('/td/xl/reaccion', 'i', -1)], [osc('/td/xl/reaccion', 'i', 1)],
                        [osc('/td/xl/reaccion', 'i', 0)]))
@@ -254,17 +249,33 @@ def tira_y_perillas():
 
 
 todas = []
-for p in PAGINAS:
-    arriba = mezcla() if p == 'MEZCLA' else pads(p)
+for g in GRUPOS:
+    pads = [visual(v) for v in visuales if v.get('grupo') == g][:16]
+    pads += [None] * (16 - len(pads))
     celdas = {}
-    for k, b in enumerate(arriba + fila3() + fila4(p)):
+    for k, b in enumerate(pads + fila3() + fila4()):
         celdas[(k // 8, k % 8)] = b
-    for r, p2 in enumerate(PAGINAS[:4]):
-        celdas[(r, COL_TABS)] = tab(p2, p)
-    lcd, per = tira_y_perillas()
+    if len(GRUPOS) <= 3:
+        for r, g2 in enumerate(GRUPOS[:3]):
+            celdas[(r, COL_TABS)] = tab(g2, g)
+        celdas[(3, COL_TABS)] = button('REC\nFUENTE', GRIS, [osc('/td/inc/Recsel', 'i', 1)], value='$(custom:recfuente)')
+    else:
+        # mas de 3 canales: filas 0-2 = canales de visuales, fila 3 = LOGOS (en una pagina de logos lleva al otro)
+        vis = [x for x in GRUPOS if 'LOGO' not in x][:3]
+        logos = [x for x in GRUPOS if 'LOGO' in x]
+        for r, g2 in enumerate(vis):
+            celdas[(r, COL_TABS)] = tab(g2, g)
+        if logos:
+            destino = logos[(logos.index(g) + 1) % len(logos)] if g in logos else logos[0]
+            b = tab(destino, g)
+            if g in logos:          # estas en logos: la tecla se ve encendida y lleva al otro canal de logos
+                c = TURQUESA[1]
+                b = button('CH%d\n>' % CANAL[destino], (c, c), [goto(PAG[destino])], value=g, bar=0xFFFFFF)
+            celdas[(3, COL_TABS)] = b
+    lcd, per = tira_y_perillas(g)
     for c, x, y in zip(PERILLA_COLS, lcd, per):
         celdas[(FILA_LCD, c)], celdas[(FILA_PERILLA, c)] = x, y
-    todas.append((p, celdas))
+    todas.append((PAG[g], celdas))
 
 page_id = {name: (page1['id'] if i == 1 else nid()) for i, (name, _c) in enumerate(todas, start=1)}
 page_no = {name: i for i, (name, _c) in enumerate(todas, start=1)}
@@ -281,45 +292,45 @@ for i, (name, celdas) in enumerate(todas, start=1):
     for (r, c), b in celdas.items():
         if b is not None:
             controls[str(r)][str(c)] = b
-    pg = copy.deepcopy(page1)
-    pg['id'] = page_id[name]
-    pg['name'] = name
-    pg['gridSize'] = {'minRow': 0, 'maxRow': GRID_ROWS - 1, 'minColumn': 0, 'maxColumn': GRID_COLS - 1}
-    pg['controls'] = controls
-    out_pages[str(i)] = pg
+    p = copy.deepcopy(page1)
+    p['id'] = page_id[name]
+    p['name'] = name
+    p['gridSize'] = {'minRow': 0, 'maxRow': GRID_ROWS - 1, 'minColumn': 0, 'maxColumn': GRID_COLS - 1}
+    p['controls'] = controls
+    out_pages[str(i)] = p
 cfg['pages'] = out_pages
 
 # ---------------------------------------------------------------- variables (las manda TD)
-VARS = [('mix_foco', 'AJUSTES: que se muestra', '-'), ('mix_foconombre', 'AJUSTES: nombre de lo activo', '-')]
-VARS += [('mix_p%dn' % i, 'Nombre del parametro %d de lo enfocado' % i, '-') for i in range(1, 6)]
+VARS = [('visual', 'Visual activo (base)', '')]
+VARS += [('mix_foco', 'AJUSTES: que se muestra', '-'), ('mix_foconombre', 'AJUSTES: nombre de lo activo', '-')]
+VARS += [('mix_p%dn' % i, 'Nombre del parametro %d del visual activo' % i, '-') for i in range(1, 6)]
 VARS += [('mix_p%dv' % i, 'Valor del parametro %d (%%)' % i, '') for i in range(1, 6)]
-VARS += [('mix_audio', 'Parametro que va con el audio (1-5, 0 = apagado)', '0'), ('mix_audioon', 'Audio ON / OFF', '-'),
-         ('mix_audiomult', 'Sensibilidad del audio', '-')]
-VARS += [('blackout', 'BLACKOUT ON/vacio', ''), ('modoshow', 'MODO SHOW ON/vacio', ''), ('reaccion', 'Reaccion global (%)', '100%')]
-VARS += [('xl_visual', 'Visual al aire (indice)', '0'), ('xl_escena', 'Escena al aire (nombre)', ''), ('xl_fx', 'FX de camara (indice)', '0'),
-         ('xl_mezcla', 'Modo de MEZCLA', ''), ('xl_orden', 'Quien va arriba (escena / visual)', 'escena'),
-         ('xl_luma', 'Luma (key / inv / vacio)', ''), ('xl_golpevisual', 'Visual AL GOLPE', ''),
-         ('xl_golpecctv', 'CCTV AL GOLPE', ''), ('xl_golpefx', 'FX AL GOLPE', ''), ('xl_fb', 'Feedback al aire', ''),
-         ('xl_cb', 'Circuit B. al aire', ''), ('xl_vveb', 'VVEB al aire', ''), ('xl_bpm', 'BPM', '-'),
-         ('xl_bpmmodo', 'BPM AUTO / TAP', 'AUTO'), ('xl_deshacer', 'Lo que deshace Deshacer', '-')]
+VARS += [('mix_ir', 'Sube cuando cambia el visual', '0'),
+         ('mix_audio', 'Parametro que va con el audio (1-5, 0 = apagado)', '0'),
+         ('mix_audioon', 'Audio ON / OFF del visual activo', '-'), ('mix_audiomult', 'Sensibilidad del audio', '-')]
+VARS += [('bs_canal', 'Canal-pad del ultimo pad del Beatstep', '-')]
+VARS += [('demo', 'DEMO automatico ON/OFF', 'OFF'), ('rec', 'Grabando ON/OFF', 'OFF'), ('recfuente', 'Que se graba', '-')]
+VARS += [('blackout', 'BLACKOUT ON/vacio (xl_feedback)', ''), ('modoshow', 'MODO SHOW ON/vacio (xl_feedback)', ''),
+         ('reaccion', 'Reaccion global del audio en % (xl_feedback)', '100%'),
+         ('logotam', 'Tamano estandar del logo en % del alto (xl_feedback)', '75%')]
 cfg['custom_variables'] = {
-    n: {'description': d, 'defaultValue': dv, 'persistCurrentValue': False, 'sortOrder': k}
+    n: {'description': d, 'defaultValue': dv,
+        'persistCurrentValue': not n.startswith(('mix_', 'demo', 'rec', 'blackout')),
+        'sortOrder': k}
     for k, (n, d, dv) in enumerate(VARS)}
 
 with gzip.open(DST, 'wb') as f:
     f.write(json.dumps(cfg, separators=(',', ':')).encode('utf-8'))
 
 chk = json.loads(gzip.open(DST).read())
-for k, pg in chk['pages'].items():
-    print('%s %s' % (k, pg['name']))
+for k, p in chk['pages'].items():
+    print('%s %s' % (k, p['name']))
     for r in range(GRID_ROWS):
         fila = []
         for c in range(GRID_COLS):
-            b = pg['controls'].get(str(r), {}).get(str(c))
+            b = p['controls'].get(str(r), {}).get(str(c))
             t = [l['text']['value'].replace('\n', ' ') for l in b['style']['layers'] if l['type'] == 'text'] if b else []
             fila.append((t[0].rstrip(':') if t and t[0] else ('(perilla)' if b else '.')))
-        print('   ' + ' | '.join('%-10s' % x[:10] for x in fila))
-print('Stream Deck:', STREAMDECK, '· datos de', D.get('proyecto'))
+        print('   ' + ' | '.join('%-11s' % x[:11] for x in fila))
+print('Stream Deck:', STREAMDECK)
 print('ok ->', DST)
-print('IMPORTAR en Companion: destildar "Surfaces" (si no, reinicia el XL y no lee sus teclas) y TERMINAR el asistente')
-print('  que se abre (OSC 12321 palomeado, SIN password / PIN). Si las teclas no mandan: desconectar y conectar el USB.')

@@ -241,21 +241,6 @@ def pag(k):
     op('/project2/ui_perform').store('salida_pag', k)
 
 
-def cerrar_todo():
-    """Cierra y DESARMA cualquier salida (pantalla y slices). Ctrl+Shift+X desde cualquier ventana de TD: para cuando la
-    salida tapa la UI y no se alcanza el boton (2026-12-01). Tambien control/cerrar_output.py."""
-    S, L = _S(), _L()
-    if S is not None and getattr(S.par, 'Slicesarmada', None) is not None:
-        S.par.Slicesarmada = False                 # desarmada YA: el vigia no la vuelve a abrir
-        S.par.Cerrarslices.pulse()
-    if L is not None:
-        L.par.Ledarmada = False
-    for n in ('/salida_led', '/salida_slices'):
-        w = op(n)
-        if w is not None and w.isOpen:
-            w.par.winclose.pulse()
-
-
 def elegir(tipo, dato):
     if tipo == 'SALMODO':
         poner_modo(str(dato))
@@ -357,20 +342,6 @@ else:
         c.destroy()
     d = U.op('uimod_salida') or U.create(textDAT, 'uimod_salida')
     d.text = MOD
-    # Ctrl+Shift+X = cerrar cualquier salida (funciona aunque la salida tape la UI)
-    kb = U.op('salida_teclas') or U.create(keyboardinDAT, 'salida_teclas')
-    kc = U.op('salida_teclas_cb') or U.create(textDAT, 'salida_teclas_cb')
-    kc.text = chr(10).join([
-        '# Ctrl+Shift+X = cerrar y desarmar cualquier salida (lo escribe ui_salida.py)',
-        'def onKey(dat, key, character, alt, lAlt, rAlt, ctrl, lCtrl, rCtrl, shift, lShift, rShift, state, time, cmd, lCmd, rCmd):',
-        "    if state and (ctrl or cmd) and shift and str(key).lower() == 'x':",
-        "        op('uimod_salida').module.cerrar_todo()",
-        '    return', '',
-        'def onShortcut(dat, shortcutName, time):',
-        '    return', ''])
-    kb.par.callbacks = kc
-    kb.nodeX, kb.nodeY = -600, -900
-    kc.nodeX, kc.nodeY = -400, -900
     d.nodeX, d.nodeY = -600, -750
     M = "op('uimod_salida').module"
     U.op('btn_tab_show_led').par.text = 'SALIDA'

@@ -77,12 +77,6 @@ def _xl(cmd, args):
     elif cmd == 'foco':
         _xl_foco(int(a) if a is not None else 1)
         return
-    elif cmd == 'elegir' and a is not None:
-        # XL = espejo de la UI (2026-12-01): "TIPO|dato" -> ui_lib.elegir(TIPO, dato), igual que picar ese boton
-        # (VISUAL|0 · ESCENA|layout_rs_camara_unica · FX|1 · MEZCLA|screen · MEZCLAGOLPE|Golpecctv · TAP| · DESHACER| ...)
-        tipo, _, dato = str(a).partition('|')
-        if ui is not None and tipo:
-            ui.module.elegir(tipo, dato)
     elif cmd == 'reaccion':
         # perilla 6: Reaccion global del audio (hub, pestana Audio) · +1 / -1 = 5 % · 0 = de fabrica (1.0)
         p = getattr(s.par, 'Reaccion', None)
@@ -182,11 +176,6 @@ def _bloque(n):
     sl = _setlist()
     return sl[n - 1][1] if 1 <= n <= len(sl) else ''
 
-def _b(n):
-    c = op('/project1/blend_vis_esc')
-    p = getattr(c.par, n, None) if c is not None else None
-    return bool(p.eval()) if p is not None else False
-
 def _estado():
     s = op('/project2/show')
     d = {}
@@ -201,23 +190,7 @@ def _estado():
                  ('salidaled', lambda: 'ON' if s.par.Salidaled.eval() else ''),
                  ('pantallas', lambda: 'ON' if s.par.Pantallas.eval() else ''),
                  ('reaccion', lambda: '%d%%' % round(s.par.Reaccion.eval() * 100)),
-                 ('logotam', lambda: '%d%%' % round(s.par.Logotamano.eval() * 100)),
-                 # XL espejo de la UI (2026-12-01): lo que esta al aire, para prender sus teclas
-                 ('xl_visual', lambda: str(int(op('/project2/switch2').par.index.eval()))),
-                 ('xl_fx', lambda: str(int(op('/project2/switch23').par.index.eval()))),
-                 ('xl_escena', lambda: op(CO).parent().par.Modoescena.eval()),
-                 ('xl_mezcla', lambda: op('/project1/blend_vis_esc/mezcla_lib').module.actual()),
-                 ('xl_orden', lambda: 'visual' if op('/project1/blend_vis_esc/mezcla_lib').module.visual_arriba() else 'escena'),
-                 ('xl_luma', lambda: ('inv' if _b('Lumainv') else 'key') if _b('Lumausar') else ''),
-                 ('xl_golpevisual', lambda: 'ON' if _b('Golpevisual') else ''),
-                 ('xl_golpecctv', lambda: 'ON' if _b('Golpecctv') else ''),
-                 ('xl_golpefx', lambda: 'ON' if _b('Golpefx') else ''),
-                 ('xl_fb', lambda: 'ON' if op('/project1/feedback_HSV1').par.On.eval() else ''),
-                 ('xl_cb', lambda: 'ON' if op('/project1/curcuitBending1').par.On.eval() else ''),
-                 ('xl_vveb', lambda: 'ON' if s.par.Vvebon.eval() else ''),
-                 ('xl_bpm', lambda: '%d' % round(s.par.Tempobpm.eval() if s.par.Tempoauto.eval() else s.par.Tempomanual.eval())),
-                 ('xl_bpmmodo', lambda: 'AUTO' if s.par.Tempoauto.eval() else 'TAP'),
-                 ('xl_deshacer', lambda: _corto(op('/project2/ui_perform/uimod_deshacer').module.texto().replace('Deshacer', '').strip(' ·') or '-', 12))):
+                 ('logotam', lambda: '%d%%' % round(s.par.Logotamano.eval() * 100))):
         try:
             d[k] = f()
         except Exception:
@@ -329,18 +302,6 @@ def instalar():
         p = getattr(fb.par, nombre, None)
         if p is not None:
             p.val = valor
-    # reloj (2026-12-01): lo que esta al aire, AL GOLPE, MEZCLA, FX globales y BPM cambian fuera de los pars de arriba;
-    # cada 10 cuadros se manda a Companion SOLO lo que cambio (las teclas del XL se prenden igual que la UI)
-    rj = s.op('xl_reloj') or s.create(executeDAT, 'xl_reloj')
-    rj.nodeX, rj.nodeY = -400, -1050
-    rj.tags.add('tdvj_xl')
-    rj.text = ("# xl_reloj — manda a Companion el estado que cambio, cada 10 cuadros (control/instalar_xl_osc.py)\n"
-               "def onFrameStart(frame):\n"
-               "    if frame % 10 == 0:\n"
-               "        op('xl_feedback').module.enviar()\n"
-               "    return\n")
-    rj.par.framestart = True
-    rj.par.active = True
     try:
         fb.module.enviar(True)
     except Exception as e:
