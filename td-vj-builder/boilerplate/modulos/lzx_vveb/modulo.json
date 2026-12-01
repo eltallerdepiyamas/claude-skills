@@ -7,5 +7,6 @@
   "requiere": [],
   "detecta": "/project1/lzx_vveb",
   "ui": "ui.py",
-  "opcional": []
+  "opcional": [],
+  "licencia": "SIN LICENCIA DECLARADA (VVeb.tox de un repo de GitHub de patches de TouchDesigner, _referencia/LZX/README.md). Sin licencia = todos los derechos reservados: confirmar con el autor antes de usarlo en un show pagado o publicarlo."
 }

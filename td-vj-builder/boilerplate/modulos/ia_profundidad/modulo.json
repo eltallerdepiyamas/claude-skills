@@ -9,5 +9,6 @@
   "ui": null,
   "opcional": [
     "ia_recorte"
-  ]
+  ],
+  "licencia": "Apache-2.0 (Depth Anything V2 Small, onnx-community; el modelo NO va en el repo). onnxruntime-directml: MIT."
 }

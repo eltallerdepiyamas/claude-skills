@@ -35,6 +35,11 @@ PRIVADO = re.compile(
     r'|td-show-[0-9a-f]{6,}'                                           # tema de ntfy de un show
     r'|gh[op]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}'                    # llaves de GitHub / APIs
     r'|api[_-]?key\s*[:=]\s*["\'][^"\']{8,}', re.I)
+# licencias que NO permiten uso comercial (los shows son trabajo pagado; Issue #21)
+# Se buscan DECLARACIONES de licencia (como las trae un shader de Shadertoy), no menciones al explicar la regla.
+NO_COMERCIAL = re.compile(r'Attribution-NonCommercial|Licen[cs]e\s*:?\s*CC[- ]BY[- ]NC|Prosperity Public License'
+                          r'|PolyForm[- ]Noncommercial License', re.I)
+NO_REVISAR = ('control/sincronizar_skills.py',)       # describe los patrones: se detectaria a si mismo
 
 
 def sh(args, cwd=None, ok=True):
@@ -81,6 +86,28 @@ def main():
             print('[X] DATOS PRIVADOS en archivos versionados; claude-skills es publico, no subo nada:')
             print('\n'.join('    ' + h for h in hallazgos[:20]))
             return 1
+
+        # licencias (Issue #21): lo NO comercial no se publica; lo dudoso se avisa
+        nc, dudas = [], []
+        for f in archivos:
+            if not f.endswith(TEXTO) or f in NO_REVISAR:
+                continue
+            try:
+                txt = open(os.path.join(fuente, f), encoding='utf-8', errors='ignore').read()
+            except OSError:
+                continue
+            if NO_COMERCIAL.search(txt):
+                nc.append(f)
+            if 'shadertoy.com/view' in txt:
+                dudas.append('%s: viene de Shadertoy (CC BY-NC-SA por default: no comercial)' % f)
+            if f.endswith('modulo.json') and 'SIN LICENCIA' in txt:
+                dudas.append('%s: sin licencia declarada' % f)
+        if nc:
+            print('[X] LICENCIA NO COMERCIAL en archivos versionados; no subo nada (ni se usa en shows pagados):')
+            print('\n'.join('    ' + f for f in nc[:20]))
+            return 1
+        for d in dudas:
+            print('[!] licencia: ' + d)
 
         sh(['git', 'clone', '-q', 'https://github.com/%s.git' % REPO, tmp])
         sh(['git', 'config', 'core.autocrlf', 'false'], cwd=tmp)

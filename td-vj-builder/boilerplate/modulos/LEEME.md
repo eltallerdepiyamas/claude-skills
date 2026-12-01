@@ -41,6 +41,7 @@ Reinstalar es actualizar: todos los instaladores son idempotentes y conservan lo
 5. **Lo propio de cada show va en parámetros o en `proyecto.json`, no en el código** (por ejemplo la cuadrícula LED: `"led": {"columnas", "filas", "tablero", ...}`).
 6. **Legible y fácil de navegar** (regla del usuario): cada página se parte en secciones con título en MAYÚSCULAS (Header = separador con nombre) con `modulos/secciones.py`, en orden de uso: lo que se toca en show arriba, ajustes después, lecturas al final. Etiquetas claras con unidades ("Decaimiento (s)", "X (px desde la izquierda)"). Nada amontonado: si una página no cabe sin scroll, se parte en dos.
 7. Carpeta = `modulo.json` (nombre, versión, familia, requiere, opcional, detecta, ui, origen) + `instalar.py` + `LEEME.md` (+ `ui.py` si toca la UI).
+8. **Licencia de lo que viene de fuera** (Issue #21): si un modulo trae codigo, `.tox` o modelos de otra persona, `modulo.json` lleva `"licencia"`. Los shows son trabajo pagado: nada **no comercial** (Shadertoy por default es CC BY-NC-SA; lygia pide pago). GPL se puede usar en shows pero no puede ir en una plantilla que se venda. Sin licencia declarada = todos los derechos reservados: preguntar al autor. `control/sincronizar_skills.py` se detiene si algo dice "no comercial" y avisa de lo dudoso.
 
 ## Cómo crece
 
