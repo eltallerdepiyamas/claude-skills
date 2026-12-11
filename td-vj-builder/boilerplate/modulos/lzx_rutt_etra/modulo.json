@@ -1,0 +1,12 @@
+{
+  "nombre": "lzx_rutt_etra",
+  "version": "1.0",
+  "origen": "BOILERPLATE_TD (2026-12-02, MIDI_LAB)",
+  "familia": "lzx",
+  "descripcion": "RUTT/ETRA: instrumento scan processor en una base de visuales. La camara, la escena o el MAINBOW se vuelven lineas de barrido que su brillo levanta, en 3D (giro, perspectiva, gira solo), con color de la paleta, estela y audio. MIDI Mix completo con mapa, presets, aleatorio y la vista MIDI MIX de la UI (motor de instrumento del modulo lzx_sinte).",
+  "requiere": [],
+  "detecta": "/project2/base*/rutt_render",
+  "ui": "ui.py",
+  "ui_tarde": true,
+  "opcional": ["lzx_sinte"]
+}

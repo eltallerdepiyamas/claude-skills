@@ -13,6 +13,18 @@ import json
 # parameter1-4, button2 "Mode Switch" y su cadena) se va a /project2/_respaldo/ui_vieja.
 # ─────────────────────────────────────────────────────────────
 import os, glob, re
+
+# CAJA NEGRA (2026-12-11): si TD truena de verdad (violacion de acceso), Python deja escrito en
+# control/crash_log.txt en que linea de que script iba cada hilo. Se prende una vez por sesion de TD.
+import sys, faulthandler
+if getattr(sys, '_tdvj_caja_negra', None) is None:
+    try:
+        sys._tdvj_caja_negra = open(project.folder + '/control/crash_log.txt', 'a', encoding='utf-8')
+        sys._tdvj_caja_negra.write('==== %s · pid %d' % (project.name, os.getpid()) + chr(10))
+        sys._tdvj_caja_negra.flush()
+        faulthandler.enable(sys._tdvj_caja_negra, all_threads=True)
+    except Exception:
+        pass
 R = op('/project2')
 ESC = '/project2/base17/escena_modular'
 W, H = 1920, 1080
@@ -90,7 +102,23 @@ def setp(o, names, value, expr=False):
     return None
 
 
+_TZ = [None]
+
+
+def traza(x):
+    """Rastro en control/ui_log.txt (se abre en build()): el ultimo renglon = lo ultimo que se hizo si TD se cuelga."""
+    f = _TZ[0]
+    if f is not None:
+        try:
+            f.write(x + chr(10))
+            f.flush()
+            os.fsync(f.fileno())
+        except Exception:
+            pass
+
+
 def panel(parent, tipo, name, x, y, w, h):
+    traza('+ ' + name)
     o = parent.op(name) or parent.create(tipo, name)
     o.par.x, o.par.y, o.par.w, o.par.h = x, y, w, h
     return o
@@ -407,7 +435,7 @@ def paginar():
         vis = True if pv is None else bool(pv.par.display.eval())
         for c in u.children:
             if c.isCOMP and c.name.startswith(('th_%%s_' %% g, 'lab_%%s_' %% g)) and c.name.rsplit('_', 1)[1].isdigit():
-                on = vis and int(c.name.rsplit('_', 1)[1]) // 8 + 1 == p
+                on = vis and min(int(c.name.rsplit('_', 1)[1]) // 8 + 1, 2) == p     # pagina 2 = del 8 en adelante
                 c.par.display = on
                 c.par.enable = on
         for n in (1, 2):
@@ -435,7 +463,7 @@ def seguir_canal(g='visual'):
     a = al_aire(g)
     for c in u.children:
         if c.isCOMP and c.name.startswith('th_%%s_' %% g) and c.name.rsplit('_', 1)[1].isdigit() and c.fetch('dato', None, search=False) == a:
-            p = int(c.name.rsplit('_', 1)[1]) // 8 + 1
+            p = min(int(c.name.rsplit('_', 1)[1]) // 8 + 1, 2)
             if p != u.fetch(llave, 1, search=False):
                 u.store(llave, p)
                 paginar()
@@ -490,18 +518,71 @@ def fxcam_txt():
 ''' % ((ESC,)*6)
 
 
+_NADA = object()
+
+
+def guarda(o, clave, valor):
+    """store SOLO si el valor cambio. CAUSA DE LOS CUELGUES AL ARMAR (2026-12-11, cazado con control/crash_log.txt):
+    store() avisa a todas las expresiones que leen esa clave con fetch(), y al rehacer la UI varias de esas
+    expresiones vivian en paneles recien destruidos -> violacion de acceso dentro de TD (se quedaba "No responde"
+    con un CrashAutoSave vacio; la linea era b.store('nombre', n) de nombre_de_base). Guardar lo mismo que ya
+    estaba no avisa a nadie, asi que al rehacer no se toca ninguna expresion vieja."""
+    if o.fetch(clave, _NADA, search=False) != valor:
+        o.store(clave, valor)
+
+
 def nombre_de_base(b):
     """Nombre legible del visual / FX: sale del archivo de su builder (setup_base2_destellos.py -> Destellos),
     salvo que la base traiga un nombre puesto a mano (store 'nombre_fijo', de ACHAL)."""
     fijo = b.fetch('nombre_fijo', '', search=False)
     if fijo:
-        b.store('nombre', fijo)
+        guarda(b, 'nombre', fijo)
         return fijo
     for g in glob.glob(project.folder + '/builders/*/setup_%s_*.py' % b.name):
         n = os.path.basename(g)[:-3].split('_', 2)[2].replace('_', ' ').title()
-        b.store('nombre', n)
+        guarda(b, 'nombre', n)
         return n
     return b.name
+
+
+def es_ia(b):
+    """La base corre un modelo de IA (pose, manos, cara, recorte, profundidad, pintura): gasta GPU aparte del
+    visual. Lo dicen sus tags (usa_ia_*, fx_pose / ia_escena los ponen) o un Select que lee de un modulo ia_*."""
+    if any(t.startswith('usa_ia') for t in b.tags):
+        return True
+    for s in b.findChildren(type=selectTOP, maxDepth=2):
+        if '/project2/ia_' in str(s.par.top.eval() or ''):
+            return True
+    return False
+
+
+RE_SINTE = re.compile(r'\blzx\b|lzx_sinte|sinte\.py|sandin|videomancer|rutt|\betra\b|wavefold|colorizer|mainbow|video synth',
+                      re.I)
+
+
+def es_sinte(b):
+    """Visual de SINTESIS DE VIDEO (el modulo lzx_sinte, Sandin, howler, Rutt/Etra...): va en la pestana SINTES de la
+    columna VISUAL (pedido del usuario 2026-12-02). Mismo criterio que la categoria SINTES del catalogo
+    (tools/catalogo/indexar.py, etiqueta LZX): el texto de su builder y, si viene del catalogo, el de su paquete."""
+    if b is None:
+        return False
+    if b.op('sinte_ctl') is not None or 'sinte' in b.tags:
+        return True
+    if b.fetch('es_sinte', None, search=False) is not None:
+        return b.fetch('es_sinte')
+    txt = ''
+    for g in glob.glob(project.folder + '/builders/*/setup_%s_*.py' % b.name):
+        t = open(g, encoding='utf-8', errors='replace').read()
+        txt += t
+        m = re.search(r"\[catalogo\] colocado desde visuales/(\w+)", t.split(chr(10), 1)[0])
+        if m:
+            for f in ('setup.py', 'visual.json'):
+                q = project.folder + '/visuales/%s/%s' % (m.group(1), f)
+                if os.path.isfile(q):
+                    txt += open(q, encoding='utf-8', errors='replace').read()
+    r = bool(RE_SINTE.search(txt))
+    guarda(b, 'es_sinte', r)
+    return r
 
 
 def pad_de(tabla_fila):
@@ -538,7 +619,10 @@ def banco(nombre):
         for k in range(len(sw.inputs)):
             b = R.op('vis_knobs_lib' if vis else 'fx_knobs_lib').module.resolve(sw.inputs[k])
             if b is not None and any(p.name == pag for p in b.customPages):
-                out.append((b.name, nombre_de_base(b), k, b.op('out1'), "op('%s').par.index == %d" % (sw.path, k), canal_pad(nombre, k)))
+                pad = canal_pad(nombre, k)
+                if es_ia(b):            # IA: corre un modelo (gasta GPU aparte); se ve en el pad, antes del canal-pad
+                    pad = ('IA  ' + pad).strip()
+                out.append((b.name, nombre_de_base(b), k, b.op('out1'), "op('%s').par.index == %d" % (sw.path, k), pad))
     return out
 
 
@@ -559,9 +643,6 @@ def thumbs(ui, nombre, x, ytop, cw):
     if not items:
         return ytop
     os.makedirs(project.folder + '/control/thumbs', exist_ok=True)
-    tw = (cw - (TH_COLS - 1) * 4) // TH_COLS
-    th = tw * 9 // 16
-    alto = th + TH_TXT + 4
     # Pestanas de canal siempre (aunque la segunda este vacia), de 8 en 8 como los pads del Beatstep
     PEST = {'ESCENA': ('btn_pag_%d', 'PAG', ('CH9   ·   ESCENAS 1 - 8', 'CH9   ·   ESCENAS 9 - 16')),
             'VISUAL': ('btn_pagv_%d', 'PAGV', ('CH10   ·   VISUALES 1 - 8', 'CH11   ·   VISUALES 9 - 16')),
@@ -575,6 +656,65 @@ def thumbs(ui, nombre, x, ytop, cw):
             b = texto(ui, nb % n, x + (n - 1) * (wb + 4), ytop - 26, wb, 26, txt, CTRL, 12, tinta=TXT2)
             b.store('tipo', tp)
             b.store('dato', n)
+    # VISUAL con SINTES: pagina 1 = VISUALES, pagina 2 = SINTES (en orden), en vez de CH10 / CH11 del Beatstep
+    slot = {}
+    chips = False
+    sin = vis = []
+    if nombre == 'VISUAL':
+        sin = [it for it in items if es_sinte(R.op(it[0]))]
+        vis = [it for it in items if it not in sin]
+        guarda(ui, 'sintes_vis', [it[2] for it in sin])        # entradas de switch2 que son sintes (botones del MIDI Mix)
+        if sin and solo_sintes():           # lab de sintes: solo ellos, sin pestanas (los demas visuales no salen)
+            for n in (1, 2):
+                b = ui.op(PEST['VISUAL'][0] % n)
+                if b is not None:
+                    b.destroy()
+            off = 0
+            items, vis = sin, []
+            slot = {it[0]: pag + k for k, it in enumerate(sin)}
+            guarda(ui, 'pag_visual', 2)
+        elif sin and len(vis) <= pag and len(sin) <= 2 * pag:
+            slot = {it[0]: k for k, it in enumerate(vis)}
+            slot.update({it[0]: pag + k for k, it in enumerate(sin)})
+            for n, txt in ((1, 'VISUALES'), (2, 'SINTES')):
+                b = ui.op(PEST['VISUAL'][0] % n)
+                if b is not None:
+                    b.par.text = txt
+        elif sin:
+            print('[--] setup_ui: %d visuales y %d sintes no caben en 8 + 8; quedan por canal del Beatstep' % (len(vis), len(sin)))
+    # VISUALES | SINTES: hasta 6 por fila en vez de pasar a una segunda fila. Cada fila de thumbs le quita alto al
+    # mapa del MIDI Mix (modulos/lzx_sinte/ui.py), que se tiene que ver lo mas grande posible (pedido 2026-12-02)
+    # Con mas de 6 sintes (2026-12-10: con 13 el mapa se hizo chico y "asi no vale la pena que se vea") los sintes
+    # van como FICHAS con su nombre (sin miniatura), en 2 filas: ocupan lo mismo que una fila de miniaturas y el
+    # mapa conserva su tamano completo. La pestana SINTES acepta hasta 16.
+    cols = TH_COLS
+    if slot:
+        cols = max(TH_COLS, min(6, max(len(vis), min(len(sin), 6))))
+        chips = len(sin) > 6
+    CH = 46                                 # alto de una ficha
+    ccols = 7 if len(sin) <= 14 else 8
+    ctw = (cw - (ccols - 1) * 4) // ccols
+    # Fichas por CLASE (2026-12-10, pedido del usuario: separar los que generan de los que alteran una senal de video):
+    # una fila GENERAN y otra PROCESAN VIDEO, cada una con su letrero a la izquierda. La clase la guarda cada
+    # instrumento al construirse (sinte_clase: modulos/lzx_sinte/sinte.py). Con una sola clase, o mas de 8 en una, como antes.
+    # Un renglon por clase (hasta 8; mas siguen en otro renglon). Tres renglones encogian el mapa del MIDI MIX, que debe
+    # quedar en 624 x 335: por eso con mas de 5 fichas el letrero se angosta y el nombre baja a 9 pt (cabe VIDEOMANCER).
+    clases, CLW, CPER, cfilas = {}, 104, 8, 0
+    if chips:
+        grupos = [[it[0] for it in sin if (R.op(it[0]).fetch('sinte_clase', 'generador', search=False) == 'procesador') == pr]
+                  for pr in (False, True)]
+        if all(grupos) and max(len(g) for g in grupos) <= 2 * CPER:
+            nmax = min(CPER, max(len(g) for g in grupos))
+            CLW = 104 if nmax <= 5 else 64
+            ctw = (cw - CLW - nmax * 4) // nmax
+            for f, (g, txt) in enumerate(zip(grupos, ('GENERAN', 'PROCESAN VIDEO' if CLW > 64 else 'PROCESAN'))):
+                texto(ui, 'lab_visual_%d' % (90 + f), x, ytop - off - (cfilas + 1) * (CH + 4), CLW, CH, txt, BG, 10, tinta=TXT2)
+                for k, fid in enumerate(g):
+                    clases[fid] = (x + CLW + 4 + (k % CPER) * (ctw + 4), ytop - off - (cfilas + k // CPER + 1) * (CH + 4))
+                cfilas += (len(g) + CPER - 1) // CPER
+    tw = (cw - (cols - 1) * 4) // cols
+    th = tw * 9 // 16
+    alto = th + TH_TXT + 4
     lugares = []
     for i, (fid, label, dato, top, activo, pad) in enumerate(items):
         ruta = 'control/thumbs/%s.jpg' % fid
@@ -584,9 +724,26 @@ def thumbs(ui, nombre, x, ytop, cw):
         # VISUAL y FX: el lugar es la entrada del switch = el pad real (10-1..10-8 pagina 1, 11-x pagina 2);
         # los pads vacios quedan como hueco. ESCENA: en orden del menu.
         i = dato if nombre in ('VISUAL', 'FX') and isinstance(dato, int) else i
+        if fid in slot:                     # VISUALES / SINTES: en orden dentro de su pestana (sin canal-pad)
+            i = slot[fid]
+            pad = 'IA' if pad.startswith('IA') else ''
         lugares.append(i)
-        pi = i % pag
-        px, py = x + (pi % TH_COLS) * (tw + 4), ytop - off - (pi // TH_COLS + 1) * alto
+        if chips and fid in slot and i >= pag:      # ficha de sinte: marco + nombre encima (el toque lo recibe img_p)
+            k = i - pag
+            px, py = x + (k % ccols) * (ctw + 4), ytop - off - (k // ccols + 1) * (CH + 4)
+            if clases:
+                px, py = clases[fid]
+            c, d = marco(ui, 'th_%s_%d' % (nombre.lower(), i), px, py, ctw, CH, None, activo, COL[nombre])
+            c.store('tipo', nombre)
+            c.store('dato', dato)
+            lab = texto(ui, 'lab_%s_%d' % (nombre.lower(), i), px + 2, py + 3, ctw - 4, CH - 6, label.upper(), BG, 11 if ctw >= 96 else 9)
+            lab.par.clickthrough = True
+            lab.par.layer = c.par.layer.eval() + 1      # encima del marco (misma capa = se perdia el nombre)
+            for kk, ch in enumerate('rgb'):
+                getattr(lab.par, 'fontcolor' + ch).expr = '%g if %s else %g' % (TXT[kk], activo, TXT2[kk])
+            continue
+        pi = i - pag if (fid in slot and i >= pag) else i % pag
+        px, py = x + (pi % cols) * (tw + 4), ytop - off - (pi // cols + 1) * alto
         c, d = marco(ui, 'th_%s_%d' % (nombre.lower(), i), px, py + TH_TXT, tw, th, None, activo, COL[nombre])
         if top is not None:
             c.store('fuente', top.path)
@@ -600,9 +757,14 @@ def thumbs(ui, nombre, x, ytop, cw):
         lab = texto(ui, 'lab_%s_%d' % (nombre.lower(), i), px, py, tw, TH_TXT, (label.upper() + '   ' + pad).strip(), BG, 10)
         for k, ch in enumerate('rgb'):      # la etiqueta del elegido en blanco, las demas en gris
             getattr(lab.par, 'fontcolor' + ch).expr = '%g if %s else %g' % (TXT[k], activo, TXT2[k])
-    filas = (max(l % pag for l in lugares) + 1 + TH_COLS - 1) // TH_COLS if lugares else 0
-    if nombre in PEST:                     # con pestanas: siempre el alto de una pagina llena (la otra puede tener mas)
-        filas = max(filas, (min(max(lugares) + 1, pag) + TH_COLS - 1) // TH_COLS)
+    if slot:                                # VISUALES | SINTES: el alto de la pestana mas alta
+        h1 = ((len(vis) + cols - 1) // cols) * alto
+        h2 = (cfilas if clases else (len(sin) + ccols - 1) // ccols) * (CH + 4) if chips else ((len(sin) + cols - 1) // cols) * alto
+        return ytop - off - max(h1, h2) - 6
+    filas = (max(l % pag for l in lugares) + 1 + cols - 1) // cols if lugares else 0
+    if nombre in PEST and not slot:        # con pestanas: siempre el alto de una pagina llena (la otra puede tener mas)
+                                           # (VISUALES | SINTES ya mide las dos paginas arriba: no reservar de mas)
+        filas = max(filas, (min(max(lugares) + 1, pag) + cols - 1) // cols)
     return ytop - off - filas * alto - 6
 
 
@@ -640,13 +802,14 @@ def barra_tactil(ui, nombre, x, y, w, h, norm_expr, txt_expr, relleno, tinta, al
                             '    u = max(0.0, min(1.0, u))',
                             '    ' + al_tocar,
                             '',
+                            'def _vivo(pv):', '    # al rehacer la UI el panel se destruye y TD avisa con un panelValue ya invalido: se ignora (llenaba el textport)', '    try:', '        return pv.name', '    except Exception:', '        return None', '',
                             'def onOffToOn(panelValue):',
-                            "    if panelValue.name == 'lselect':",
+                            "    if _vivo(panelValue) == 'lselect':",
                             '        _poner(panelValue.owner.panel.u.val)',
                             '    return',
                             '',
                             'def onValueChange(panelValue, prev):',
-                            "    if panelValue.name == 'u' and panelValue.owner.panel.lselect.val:",
+                            "    if _vivo(panelValue) == 'u' and panelValue.owner.panel.lselect.val:",
                             '        _poner(panelValue.val)',
                             '    return', ''])
     return [f, t, c]
@@ -861,6 +1024,15 @@ def camaras(ui, x, ytop, cw, tag):
     tagear(tag, lista)
 
 
+def solo_sintes():
+    """proyecto.json -> "ui_solo_sintes": true = la columna VISUAL solo ensena los sintes (labs de sintes)."""
+    p = project.folder + '/proyecto.json'
+    try:
+        return bool(json.load(open(p, encoding='utf-8')).get('ui_solo_sintes', False))
+    except Exception:
+        return False
+
+
 def solo_visuales():
     p = project.folder + '/proyecto.json'
     return os.path.exists(p) and not json.load(open(p, encoding='utf-8')).get('modulos', {}).get('escena_modular', True)
@@ -875,9 +1047,53 @@ def build():
     ui.par.w, ui.par.h = W, H
     ui.comment = 'UI de perform · builders/herramientas/setup_ui.py'
     color(ui, BG)
+    # BLINDAJE AL REHACER (2026-12-11). TD se colgaba aqui de vez en cuando (BIBLIOTECA_LAB, PRUEBA_HUMO_FULL_LAB:
+    # la ultima linea de armar_log.txt era "ui: build" y quedaba un CrashAutoSave vacio). Al destruir los paneles
+    # TD seguia mandando eventos de paneles YA borrados (los "Invalid PanelValue object" del textport) y habia
+    # scripts con retraso (thumbs, fundidos) apuntando a nodos que se iban. Ahora, en orden: 1) se cancelan los
+    # run() pendientes que tocan la UI, 2) se apagan y se borran PRIMERO todos los Execute DAT, 3) se borran los
+    # paneles. Y queda rastro en control/ui_log.txt (el ultimo renglon = el nodo en el que iba si TD se cuelga).
+    import os as _os
+    try:
+        _tz = open(project.folder + '/control/ui_log.txt', 'w', encoding='utf-8')
+    except Exception:
+        _tz = None
+
+    _TZ[0] = _tz
+    _t = traza
+    _t('== %s · rehacer la UI: %d nodos' % (project.name, len(ui.children)))
+    # los nombres de las bases se guardan AQUI, con la UI vieja todavia viva (si un nombre cambio, el aviso de
+    # store() llega a paneles que existen); mas abajo, ya destruidos, guarda() no vuelve a escribir nada
+    for _b in R.findChildren(name='base*', depth=1):
+        if _b.customPages:
+            try:
+                nombre_de_base(_b)
+                es_sinte(_b)
+            except Exception:
+                pass
+    _t('== nombres al dia')
+    try:
+        for r in list(runs):
+            if r.active and 'ui_perform' in str(r.source) and 'setup_ui' not in str(r.source):
+                r.kill()
+    except Exception:
+        pass
+    _EXEC = ('panelexecuteDAT', 'parameterexecuteDAT', 'chopexecuteDAT', 'datexecuteDAT', 'executeDAT', 'opexecuteDAT')
+    ejec = [c for c in ui.findChildren(maxDepth=4) if c.OPType in _EXEC]
+    for c in ejec:
+        if c.valid and hasattr(c.par, 'active'):
+            c.par.active = False
+    _t('== %d execute apagados' % len(ejec))
+    for c in ejec:
+        if c.valid:
+            _t(c.path)
+            c.destroy()
+    _t('== paneles')
     for c in list(ui.children):
         if c.valid:
+            _t(c.name)
             c.destroy()
+    _t('== destruidos')
     lib = ui.create(textDAT, 'ui_lib')
     lib.text = UI_LIB
     lib.nodeX, lib.nodeY = -400, 0
@@ -1040,8 +1256,8 @@ def build():
     ys -= 52
     # lugares libres para los ui.py de modulos: la columna SHOW debajo de BLACKOUT y la barra a la izquierda
     # de los chips (un modulo que pone algo en la barra lo pone ahi y mueve barra_x a su izquierda)
-    ui.store('show_area', [x3, GAP, cw, ys - GAP])
-    ui.store('barra_x', x_pil if hay_piloto else x_sal)
+    guarda(ui, 'show_area', [x3, GAP, cw, ys - GAP])
+    guarda(ui, 'barra_x', x_pil if hay_piloto else x_sal)
     # AUDIO EN VIVO: onda y bandas + lo que se toca por track (Autonivel · Reaccion · Suavizado · Gain)
     if hay_audio_vivo:
         a1 = panel(ui, opviewerCOMP, 'onda_vivo', x3, ys - 120, cw, 116)
@@ -1232,6 +1448,10 @@ def respaldo_ui_vieja():
 _L = globals().get('_log') or (lambda t: None)     # rastro en control/armar_log.txt (desde armar.py)
 _L('     ui: build')
 ui, secs = build()
+try:
+    open(project.folder + '/control/ui_log.txt', 'a', encoding='utf-8').write('== build ok' + chr(10))
+except Exception:
+    pass
 _L('     ui: perform')
 if R.fetch('tdvj_ui_pendiente', False, search=False):      # la UI ya esta al dia: cancela la recarga pendiente
     R.unstore('tdvj_ui_pendiente')
@@ -1245,11 +1465,17 @@ _p = project.folder + '/builders/herramientas/ui_bancos.py'
 if os.path.exists(_p):
     exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
 
+# etiquetas largas de las bases -> cortas (una larga deja sin slider a todo el panel de parametros)
+_L('     ui: etiquetas_cortas')
+_p = project.folder + '/builders/herramientas/etiquetas_cortas.py'
+if os.path.exists(_p):
+    exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
+
 # UI de los modulos instalados (p.ej. led_salida: pestana SALIDA LED + chip). modulos/modulos.py
 _L('     ui: modulos')
 _p = project.folder + '/modulos/modulos.py'
 if os.path.exists(_p):
-    exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p, ACCION='ui'))
+    exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p, ACCION='ui', TARDE=False))
 
 # FX GLOBALES: cadena FEEDBACK -> CIRCUIT B. -> VVEB con ON y A/B (necesita setup_fx_globales.py)
 _L('     ui: ui_fx_globales')
@@ -1304,6 +1530,11 @@ _L('     ui: ui_sliders_vivo')
 _p = project.folder + '/builders/herramientas/ui_sliders_vivo.py'
 if os.path.exists(_p):
     exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p))
+# modulos con "ui_tarde" (p.ej. lzx_sinte: su pestana SINTE va junto a PARAMETROS / EN VIVO, que el paso de arriba rehace)
+_L('     ui: modulos (tarde)')
+_p = project.folder + '/modulos/modulos.py'
+if os.path.exists(_p):
+    exec(compile(open(_p, encoding='utf-8').read(), _p, 'exec'), dict(globals(), __file__=_p, ACCION='ui', TARDE=True))
 # DESHACER: Ctrl+Z / Ctrl+Y + boton en la barra (historial propio de parametros)
 _L('     ui: ui_deshacer')
 _p = project.folder + '/builders/herramientas/ui_deshacer.py'

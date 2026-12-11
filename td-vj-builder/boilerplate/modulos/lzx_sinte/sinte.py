@@ -11,6 +11,13 @@ import tdvj_core
 importlib.reload(tdvj_core)
 T = tdvj_core
 CARPETA_SINTE = project.folder + '/modulos/lzx_sinte'
+# Nombre que se ve (2026-12-02, regla de nombres sin ambiguedad: hay mas de un instrumento). Por dentro sigue
+# siendo el modulo lzx_sinte. Otros instrumentos (lzx_rutt_etra) hacen exec de este archivo y cambian:
+NOMBRE = 'Mainbow'
+CTL_EXTRA = None          # archivo .py que se pega al final de sinte_ctl (sobrescribe columnas, curvas, aleatorio...)
+MAPA_INST = None          # dict(cols, pars, botones) para el mapa del MIDI Mix; None = el del MAINBOW
+CLASE = 'generador'       # 'generador' = hace su imagen · 'procesador' = trabaja sobre video (camaras): la UI los separa
+PULSOS_EXTRA = ''         # pulsos propios que tambien atiende sinte_ctl.boton()
 
 RAMPAS = (['horizontal', 'vertical', 'radial', 'polar', 'diamante', 'diagonal'],
           ['Horizontal', 'Vertical', 'Radial (circulos)', 'Polar (rayos)', 'Diamante', 'Diagonal'])
@@ -59,30 +66,38 @@ def _p(comp, n):
     return getattr(comp.par, n)
 
 
-def paginas(comp):
-    """Crea / pone al dia las paginas propias (conserva valores)."""
+def pagina_instrumento(comp, extra=()):
+    """Pagina Sinte (la de cualquier instrumento): presets, guardar, MIDI Mix, lectura. extra = [(nombre, etiqueta)]
+    pulsos propios del instrumento (van despues de Aleatorio)."""
     hdr = T._header
-    # ---- Sinte: lo que se toca en show ----
     pg = T.page(comp, 'Sinte')
     hdr(pg, 'Hspreset', 'PRESET')
     T.menu_par(pg, 'Preset', 'Preset', ['ninguno'], ['(ninguno)'], 'ninguno')
     T.pulse_par(pg, 'Presetant', 'Anterior (BANK <)')
     T.pulse_par(pg, 'Presetsig', 'Siguiente (BANK >)')
     T.pulse_par(pg, 'Aleatorio', 'Aleatorio (SOLO)')
+    for n, lab in extra:
+        T.pulse_par(pg, n, lab)
     hdr(pg, 'Hsguardar', 'GUARDAR')
     p, nuevo = T._upsert(pg, 'Str', 'Nombre', 'Nombre del preset')
     T.pulse_par(pg, 'Guardar', 'Guardar preset')
     hdr(pg, 'Hsmidi', 'MIDI MIX')
-    T.menu_par(pg, 'Midimix', 'El MIDI Mix toca el SINTE', ['aire', 'siempre', 'nunca'],
+    T.menu_par(pg, 'Midimix', 'El MIDI Mix toca esto', ['aire', 'siempre', 'nunca'],
                ['Cuando esta AL AIRE', 'Siempre', 'Nunca'], 'aire')
     T.menu_par(pg, 'Faders', 'Faders 1-8', ['sinte', 'mezcla'],
-               ['Del SINTE (niveles, contraste, key, brillo, feedback)', 'Siguen en la MEZCLA'], 'sinte')
+               ['De este instrumento', 'Siguen en la MEZCLA'], 'sinte')
     T.pulse_par(pg, 'Vermapa', 'Ver mapa del MIDI Mix')
     hdr(pg, 'Hslectura', 'LECTURA')
     p, nuevo = T._upsert(pg, 'Str', 'Ultimo', 'Ultimo control')
     p.readOnly = True
-    T.prune_and_sort(pg, ['Hspreset', 'Preset', 'Presetant', 'Presetsig', 'Aleatorio', 'Hsguardar', 'Nombre',
-                          'Guardar', 'Hsmidi', 'Midimix', 'Faders', 'Vermapa', 'Hslectura', 'Ultimo'])
+    T.prune_and_sort(pg, ['Hspreset', 'Preset', 'Presetant', 'Presetsig', 'Aleatorio'] + [n for n, _ in extra] +
+                     ['Hsguardar', 'Nombre', 'Guardar', 'Hsmidi', 'Midimix', 'Faders', 'Vermapa', 'Hslectura', 'Ultimo'])
+
+
+def paginas(comp):
+    """Crea / pone al dia las paginas propias (conserva valores)."""
+    hdr = T._header
+    pagina_instrumento(comp, [('Resetfases', 'Reiniciar generadores (REC 5)')])
     # ---- Generadores ----
     for nombre_pg, gens in (('GenAB', (1, 2)), ('GenCD', (3, 4))):
         pg = T.page(comp, nombre_pg)
@@ -140,8 +155,38 @@ def uniforms(comp):
                             '%sKey * (-1 if %sKeyinv else 1)' % (P, P)]))     # negativo = key invertido
     specs.append(('u_col', [P + 'Ciclo', P + 'Brillo', P + 'Colormix', 'float(%sInvpaleta)' % P]))
     specs.append(('u_fb', [P + 'Fbcant', P + 'Fbzoom', P + 'Fbrot', P + 'Fbcorr']))
+    specs.append(('u_fase', ["op('fases')['f%d']" % i for i in range(1, 5)]))
+    _fases(comp)
     _control(comp)
     return specs
+
+
+def _fases(comp):
+    """Fase de cada generador ACUMULADA (fase += velocidad x velocidad general x dt), no u_time x velocidad: con
+    absTime en miles de segundos, mover la perilla de velocidad (o el audio en la velocidad general) brincaba cientos
+    de ciclos y los generadores "avanzaban como locos" (2026-12-02). construir() le pone la velocidad general."""
+    k = T._new(comp, constantCHOP, 'fases_vel', -600, -950)
+    for i in range(1, 5):
+        getattr(k.par, 'name%d' % (i - 1)).val = 'f%d' % i
+        getattr(k.par, 'value%d' % (i - 1)).expr = 'parent().par.Vel%d' % i
+    s = T._new(comp, speedCHOP, 'fases', -400, -950)
+    s.inputConnectors[0].connect(k)
+    s.par.limittype = 'loop'                  # vuelta entera de ciclos: no se nota y no pierde precision
+    s.par.min, s.par.max = -1000, 1000
+    s.par.resetonstart = False
+    return s
+
+
+def _fases_velocidad(comp):
+    """fases_vel = Vel_i x la velocidad general que ya recibe el shader (u_speed: slider + audio)."""
+    g = comp.op('glsl1')
+    k = comp.op('fases_vel')
+    if g is None or k is None:
+        return
+    blk = next((i for i in range(g.seq.vec.numBlocks) if getattr(g.par, 'vec%dname' % i).eval() == 'u_speed'), None)
+    mult = (" * op('glsl1').par.vec%dvaluex" % blk) if blk is not None else ' * parent().par.Speed'
+    for i in range(1, 5):
+        getattr(k.par, 'value%d' % (i - 1)).expr = 'parent().par.Vel%d' % i + mult
 
 
 def _entrada_switch2(comp):
@@ -176,8 +221,11 @@ def activo_expr(comp, que):
 def _apagar_rig(comp):
     """Mientras el MIDI Mix es del SINTE, los exec del rig que leen perillas / faders se apagan solos.
     Se conserva lo que ya tenian (p. ej. el modo VVEB) y se le agrega la condicion del SINTE."""
+    # show/color_midi_exec (setup_show.py): Brillo CC51 · Saturacion CC52 · Contraste CC55 · Negros CC59 · Master CC63
+    # son perillas de las columnas 6-8 del instrumento. Sin apagarlo, tocar el TONO del instrumento bajaba el
+    # Brillo de las camaras a 0 (todo negro; 2026-12-02 en el MIDI_LAB).
     for ruta, que in (('/project2/vis_knobs_exec', 'knobs'), ('/project2/fx_knobs_exec', 'knobs'),
-                      ('/project2/control_p1/mezcla_faders', 'faders')):
+                      ('/project2/control_p1/mezcla_faders', 'faders'), ('/project2/show/color_midi_exec', 'knobs')):
         o = op(ruta)
         if o is None:
             continue
@@ -188,14 +236,24 @@ def _apagar_rig(comp):
         else:
             base = cur
             o.store('active_sin_sinte', cur)
-        cl = 'not ' + activo_expr(comp, que)
+        inst = [b for b in op('/project2').findChildren(name='base*', depth=1)       # TODOS los instrumentos
+                if b == comp or b.op('sinte_ctl') is not None]
+        cl = 'not (%s)' % ' or '.join(activo_expr(b, que) for b in inst)
         p.expr = '(%s) and %s' % (base, cl) if base else cl
 
 
 def _control(comp):
     """Nodos del control: lee el MIDI Mix (midi_midiin1), presets y botones de la pagina Sinte."""
     ctl = T._new(comp, textDAT, 'sinte_ctl', -600, -650)
+    # INFO.md del instrumento (junto a su _ctl.py): lo lee el boton INFO de la vista MIDI MIX (modulos/lzx_sinte/ui.py)
+    comp.store('info_md', os.path.relpath(os.path.join(os.path.dirname(CTL_EXTRA) if CTL_EXTRA else CARPETA_SINTE, 'INFO.md'),
+                                          project.folder).replace(os.sep, '/'))
+    comp.store('sinte_clase', CLASE)
     ctl.text = open(CARPETA_SINTE + '/sinte_ctl.py', encoding='utf-8').read()
+    if CTL_EXTRA:
+        nl = chr(10)
+        ctl.text += (nl * 2 + '# ---- ' + os.path.basename(CTL_EXTRA) + ' (lo pega el builder del instrumento) ----' + nl +
+                     open(CTL_EXTRA, encoding='utf-8').read())
     src = op('/project2/midi_midiin1')
     if src is not None:
         sel = T._new(comp, selectCHOP, 'midimix_in', -600, -800)
@@ -214,7 +272,7 @@ def _control(comp):
         T.warn('%s: no hay /project2/midi_midiin1: el SINTE se toca solo desde la UI' % comp.path)
     pe = T._new(comp, parameterexecuteDAT, 'sinte_botones', -400, -650)
     pe.par.op = comp.path
-    pe.par.pars = 'Presetant Presetsig Aleatorio Guardar Vermapa Preset Midimix Faders'
+    pe.par.pars = 'Presetant Presetsig Aleatorio Resetfases Guardar Vermapa Preset Midimix Faders ' + PULSOS_EXTRA
     for pn, v in (('valuechange', True), ('onpulse', True)):
         if hasattr(pe.par, pn):
             setattr(pe.par, pn, v)
@@ -227,11 +285,13 @@ def _control(comp):
                "        m.cargar(par.eval())\n"
                "    else:\n"
                "        m.soltar()\n"
+               "        if hasattr(m, 'al_cambiar'):\n"
+               "            m.al_cambiar(par.name)\n"
                "    return\n")
     _apagar_rig(comp)
     ctl.module.refrescar_menu()
     exec(open(CARPETA_SINTE + '/mapa.py', encoding='utf-8').read(), globals())
-    construir_mapa(comp)
+    construir_mapa(comp, MAPA_INST)
 
 
 def construir(base):
@@ -245,4 +305,6 @@ def construir(base):
         signature_extras=[],
         color_uniforms=COLORES,
     )
+    _fases_velocidad(op('/project2/' + base))
+    op('/project2/' + base).store('nombre_fijo', NOMBRE)       # la UI dice MAINBOW (no SINTE)
     return op('/project2/' + base)

@@ -196,6 +196,10 @@ for conn in sw.inputConnectors:
 sw.inputConnectors[0].connect(cf)
 sw.inputConnectors[1].connect(ti)
 sw.par.index.expr = "int(op('/project2/show').par.Pantallas.eval())"
+if p1.op('cal_puntos') is not None:       # VER PUNTOS de ia_pose (show > Pose > CALIBRAR) = entrada 2
+    sw.inputConnectors[2].connect(p1.op('cal_puntos'))
+    sw.par.index.expr = ("2 if getattr(op('/project2/show').par, 'Iaposver', None) and op('/project2/show').par.Iaposver.eval() "
+                         "else int(op('/project2/show').par.Pantallas.eval())")
 sw.nodeX, sw.nodeY = cf.nodeX + 220, cf.nodeY
 
 # reconectar ndiout1 <- test_switch

@@ -24,6 +24,7 @@ uniform vec4  u_g1;          // generador A: frecuencia, velocidad, fold, nivel
 uniform vec4  u_g2;
 uniform vec4  u_g3;
 uniform vec4  u_g4;
+uniform vec4  u_fase;        // fase acumulada de cada generador (ciclos): CHOP fases = suma de velocidad x velocidad general x dt
 uniform vec4  u_t1;          // generador A: rampa (indice), onda (indice), FM, CV (0 nada / 1 LFO / 2 graves)
 uniform vec4  u_t2;
 uniform vec4  u_t3;
@@ -70,14 +71,15 @@ float onda(float r, float tipo) {        // r = fase (ciclos)
     return step(0.5, fract(r));
 }
 
-float generador(vec2 p, vec4 g, vec4 t, float modula, float i) {
+float generador(vec2 p, vec4 g, vec4 t, float modula, float i, float ph) {
     float cv = 0.0;
     if (t.w > 0.5 && t.w < 1.5) cv = sin(u_time * (0.21 + 0.13 * i)) * 0.5;          // LFO lento
     if (t.w > 1.5) cv = u_low;                                                      // graves
     float f = g.x * u_escala * (1.0 + 0.6 * cv);
     if (int(t.x + 0.5) == 3) f = max(1.0, floor(f + 0.5));   // polar: ciclos enteros, sin costura
     float r = rampa(p, t.x);
-    float fase = r * f + u_time * g.y * u_speed + t.z * (modula - 0.5);
+    // fase acumulada, NO u_time * velocidad: con u_time en miles de segundos, mover la perilla brincaba cientos de ciclos
+    float fase = r * f + ph + t.z * (modula - 0.5);
     float s = onda(fase, t.y);
     if (g.z > 0.001) s = fold(s, 1.0 + g.z * 7.0);
     return s;
@@ -112,10 +114,10 @@ void main() {
     float prevL = luma(prev.rgb);
 
     // ---------- 4 generadores en cadena de FM ----------
-    float a = generador(p, u_g1, u_t1, prevL, 0.0);
-    float b = generador(p, u_g2, u_t2, a, 1.0);
-    float c = generador(p, u_g3, u_t3, b, 2.0);
-    float d = generador(p, u_g4, u_t4, c, 3.0);
+    float a = generador(p, u_g1, u_t1, prevL, 0.0, u_fase.x);
+    float b = generador(p, u_g2, u_t2, a, 1.0, u_fase.y);
+    float c = generador(p, u_g3, u_t3, b, 2.0, u_fase.z);
+    float d = generador(p, u_g4, u_t4, c, 3.0, u_fase.w);
 
     // ---------- mezcla ----------
     float modo = u_mezcla.x;

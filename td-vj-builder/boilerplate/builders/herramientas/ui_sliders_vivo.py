@@ -251,12 +251,13 @@ for tipo, pnom, acento in COLS:
         px.par.offtoon = True
         px.par.valuechange = True
         px.text = chr(10).join(['# EN VIVO %s slot %d (ui_sliders_vivo.py): tocar / arrastrar = mover el slider' % (tipo, i + 1),
+                                'def _vivo(pv):', '    # al rehacer la UI el panel se destruye y TD avisa con un panelValue ya invalido: se ignora (llenaba el textport)', '    try:', '        return pv.name', '    except Exception:', '        return None', '',
                                 'def onOffToOn(panelValue):',
-                                "    if panelValue.name == 'lselect':",
+                                "    if _vivo(panelValue) == 'lselect':",
                                 "        op('uimod_sliders').module.poner('%s', %d, panelValue.owner.panel.u.val)" % (tipo, i),
                                 '    return', '',
                                 'def onValueChange(panelValue, prev):',
-                                "    if panelValue.name == 'u' and panelValue.owner.panel.lselect.val:",
+                                "    if _vivo(panelValue) == 'u' and panelValue.owner.panel.lselect.val:",
                                 "        op('uimod_sliders').module.poner('%s', %d, panelValue.val)" % (tipo, i),
                                 '    return', ''])
         marcar(f, tipo, 'vivo', toca=False)

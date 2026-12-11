@@ -1,0 +1,76 @@
+{
+  "nombre": "smoothlife",
+  "titulo": "Smoothlife",
+  "descripcion": "Organismos que nacen, se arrastran y se dividen solos: el juego de la vida continuo, con relieve y estela en los colores del show.",
+  "mood": [
+    "organico",
+    "hipnotico",
+    "lento"
+  ],
+  "tags": [
+    "video synth",
+    "automata",
+    "vida",
+    "organico",
+    "generador",
+    "feedback"
+  ],
+  "clase": "generador",
+  "sliders": [
+    {
+      "rol": "intensidad",
+      "nombre": "Intensity",
+      "uniform": "u_intensity",
+      "min": 0.0,
+      "max": 1.5,
+      "default": 1.0,
+      "hace": "nivel de salida"
+    },
+    {
+      "rol": "velocidad",
+      "nombre": "Speed",
+      "uniform": "u_speed",
+      "min": 0.0,
+      "max": 3.0,
+      "default": 1.0,
+      "hace": "velocidad de la simulacion"
+    },
+    {
+      "rol": "distorsion",
+      "nombre": "Radio",
+      "uniform": "u_radio",
+      "min": 3.0,
+      "max": 9.0,
+      "default": 6.0,
+      "hace": "tamano de los organismos"
+    },
+    {
+      "rol": "color",
+      "nombre": "Tono",
+      "uniform": "u_tono",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.0,
+      "hace": "tono de la paleta"
+    },
+    {
+      "rol": "firma",
+      "nombre": "Nacer",
+      "uniform": "u_nacer",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5,
+      "hace": "que tan facil nace vida: al centro vive, a los lados se apaga o se llena"
+    }
+  ],
+  "audio": true,
+  "feedback": true,
+  "led": true,
+  "led_nota": "Formas grandes y suaves: se lee bien en LED. La simulacion corre a 360 lineas y se agranda.",
+  "licencia": "propia (El Taller de Piyamas): codigo escrito aqui, se puede usar en shows y en la plantilla (formulas de SmoothLife de S. Rafler, 2011; codigo propio)",
+  "show": "PLANTILLA (skill td-video-synth)",
+  "requiere": [
+    "modulos/lzx_sinte (motor de instrumento: MIDI Mix, mapa, presets; viene en la plantilla)"
+  ],
+  "gpu_ms": {}
+}

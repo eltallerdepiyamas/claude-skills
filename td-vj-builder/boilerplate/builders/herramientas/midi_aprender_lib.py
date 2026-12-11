@@ -35,7 +35,7 @@ CTRL_RE = re.compile(r'ch1(?:ctrl|n)\d+(?!\d)')
 # MIDI Mix (canal 1), inferido; confirmar con el aparato (Issue #3)
 FILAS = {1: [17, 21, 25, 29, 47, 51, 55, 59], 2: [18, 22, 26, 30, 48, 52, 56, 60], 3: [19, 23, 27, 31, 49, 53, 57, 61]}
 FADERS = [20, 24, 28, 32, 50, 54, 58, 62]
-NOTAS = {25: 'BANK ◀', 26: 'BANK ▶', 27: 'SOLO'}
+NOTAS = {26: 'BANK ◀', 27: 'BANK ▶', 28: 'SOLO'}     # MIDI Mix confirmado con el aparato 2026-12-01
 # quien lee una perilla del mapa base -> como se dice en la UI
 QUIEN = (('vis_knobs', 'VISUAL'), ('fx_knobs', 'FX'), ('control_p1', 'FX GLOBALES'), ('mezcla', 'MEZCLA'),
          ('scene_faders', 'ESCENA'), ('color_midi', 'COLOR'), ('reset_midi', 'RESET'), ('lzx_', 'SINTE / VVEB'))
@@ -45,7 +45,7 @@ NO_CUENTA = ('midi_ultimo', 'midi_aprender', 'midi_tomadas', 'midi_monitor')
 # ---------- nombres para la UI ----------
 
 def nombre_control(c):
-    """ch1ctrl57 -> 'FILA 3 · PERILLA 7' ; ch1n3 -> 'REC ARM 1'."""
+    """ch1ctrl57 -> 'FILA 3 · PERILLA 7' ; ch1n4 -> 'REC ARM 1'."""
     m = re.match(r'ch1ctrl(\d+)$', c)
     if m:
         cc = int(m.group(1))
@@ -63,7 +63,7 @@ def nombre_control(c):
         if n in NOTAS:
             return NOTAS[n]
         if 1 <= n <= 24:
-            return '%s %d' % (('MUTE', 'SOLO', 'REC ARM')[(n - 1) % 3], (n - 1) // 3 + 1)
+            return '%s %d' % (('MUTE', 'SOLO', 'REC ARM')[(n - 2) % 3], (n - 2) // 3 + 1)   # MUTE 2,5.. · REC 4,7..
         return 'NOTA %d' % n
     return c
 

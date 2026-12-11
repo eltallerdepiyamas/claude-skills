@@ -66,7 +66,9 @@
   "led_nota": "Bandas planas de color: buen contraste en LED.",
   "licencia": "propia (El Taller de Piyamas): codigo escrito aqui, se puede usar en shows y en la plantilla (homenaje al Sandin Image Processor, 1973; no usa codigo ajeno)",
   "show": "PLANTILLA (skill td-video-synth)",
-  "requiere": [],
+  "requiere": [
+    "modulos/lzx_sinte (motor de instrumento: MIDI Mix, mapa, presets; viene en la plantilla)"
+  ],
   "gpu_ms": {
     "PC-SEBAS": {
       "ms": 0.28,

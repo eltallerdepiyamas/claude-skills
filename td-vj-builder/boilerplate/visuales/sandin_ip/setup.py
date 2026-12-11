@@ -35,4 +35,13 @@ CONFIG = dict(
     ],
 )
 
+# INSTRUMENTO (2026-12-10): pagina Sinte, MIDI Mix, mapa que se toca y vista MIDI MIX con el motor de modulos/lzx_sinte.
+# Columnas del MIDI Mix: (titulo, 3 perillas, fader, MUTE, REC ARM); mismo orden en sandin_ip_ctl.py. MASTER = Intensity.
+COLS = [
+    ('CAMPO', [('Fold', 'Fold'), ('Warp', 'Warp'), ('Rotspeed', 'Giro')], ('Speed', 'Velocidad'), None, None),
+    ('COLORIZER', [('Bandas', 'Bandas'), ('Softness', 'Suavidad'), ('Tono', 'Tono')], None, None, None),
+]
+exec(open(project.folder + '/modulos/lzx_sinte/ligero.py', encoding='utf-8').read())
+CONFIG['extra'] = instrumento_ligero('Sandin IP', 'visuales/sandin_ip/sandin_ip_ctl.py', COLS)
+
 tdvj_core.build_visual(**CONFIG)

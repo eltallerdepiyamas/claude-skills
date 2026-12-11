@@ -831,3 +831,31 @@ Elegidos por: (1) codigo/schematic publico accesible, (2) riqueza de tecnica map
 **Por que:** Manual completo publico, arquitectura HSLA con wavefolder, compositing alpha sobre video externo. Su receta "4 rampas -> wavefold -> HSL -> alpha sobre cam" es un visual standalone excelente y encaja perfecto como visual base16 con el mixer de camara del rig (compositing con /project1 select47).
 
 **Honorable mention:** CHA/V (Jonas Bers) - tutorial completo abierto, educa en como funciona video por dentro desde un VGA generator; obligatorio leer antes de escribir cualquier shader "scanline" del recetario 43.
+
+
+---
+
+## Actualizacion 2026-12-10: Hypno 2, Sleepy Circuits, Lo-Fi Future
+
+Investigado por web. `sleepycircuits.com` y `lofifuture.shop` se arman con JavaScript y no se pudieron leer directo: lo de Sleepy Circuits sale de su manual oficial en GitBook [VERIFICADO]; lo de Lo-Fi Future sale de las entradas de MATRIXSYNTH (texto de producto reposteado) [NO VERIFICADO en la tienda].
+
+### Hypno 2 (manual: https://sleepycircuits.gitbook.io/sleepy-circuits/hypno2/hypno-2-manual)
+- Ya no son dos osciladores fijos: son **2 canales** y cada uno carga un shader (GLSL `.frag` o ISF), un clip, una imagen, una camara o NDI. Salida 1080p. 3 encoders + 3 botones (Canal 1 · Main · Canal 2) + pantalla tactil.
+- **Main** (un solo feedback, `fx_feedback.frag`): ganancia de canal 1 y 2 de **-1 a 1** (en negativo el canal se RESTA del otro), feedback, fb x / y / zoom / rotate, **low key y hi key** (key por luminancia).
+- **Por canal**: x / y offset, frequency, aspect x / y, mirror amt / rot, luma min / max, polarization, cross mod, fb mod amt, color en **OKLab** (hue, chrominance, lightness). Con clip: loop in / out y framerate (negativo = reversa).
+- **Modulacion por parametro**: LFO (Ramp, Tri, Sin, Rnd, Pulse, StpRnd, Bounce, Chaos...), audio por banda, CV, MIDI CC, sync a reloj con divisiones.
+- **Sampler**: graba su propia salida y la re-samplea (Loop, 1-Shot, Bounce; follow actions).
+- El manual NO lista formas de oscilador ni los modos de feedback del Hypno 1 (esos quedan sin fuente primaria; un resumen los nombra "regular, hyper digital, zooming, rotating zoom").
+- Otros productos documentados: Hypno 1, **Mezzz** (controlador con perillas que se pulsan) y **vidOS** (app iOS / macOS). No existe un "Fractal Synth".
+
+Para el HYPNO del rig (`modulos/lzx_hypno`), ideas que salen de aqui y NO estan hechas: ganancias bipolares (un oscilador resta al otro), low / hi key sobre el feedback, y un canal que sea video (camara o clip) en vez de oscilador.
+
+### Lo-Fi Future (https://www.matrixsynth.com/search/label/LoFi%20Future)
+Casi todo es circuit bending de equipo comercial (scalers Extron, mixers Videonics / Feelworld, enhancers). Lo que se puede traducir a shader:
+- **Fragmenter / Fragmenter 45 / Mini** (HDMI): "colour digitise" (posterizado / colorizado por bits), "fragment" que rebana la imagen y la repite a 45 grados, warp horizontal de senal debil, glitch de reloj. -> candidato a FX global de camara.
+- **T-420 UHG**: Chroma Bloom, Horizontal Displace, Edge Trace (feedback que traza las zonas brillantes).
+- **T-420 / Mini / LITE, SGFX 100**: desgarre de cuadro, arcoiris, negativo (glitch de sync en compuesto).
+- **MIRRORPLEX**: 4 copias de la misma fuente con espejos y posterizado (multiplexor de CCTV).
+- **Feedback Generator**: scaler que se retroalimenta solo, con RGB y zoom.
+- **ScopeViz**: osciloscopio y Lissajous audio-reactivo con feedback (pariente del EYESY del rig).
+Como produce cada efecto por dentro casi nunca lo publican: cualquier version en TD es reconstruccion del look.

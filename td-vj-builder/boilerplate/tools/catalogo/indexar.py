@@ -29,7 +29,7 @@ ETIQUETAS = [   # (etiqueta, regex, donde): 'b' = builder + nombre · 's' = tamb
     ('feedback', r'feedback\s*=\s*True|feedbackTOP|\bfeedback\b|estela|trail|eco_cinta|howler', 'b'),
     ('logo', r'\bsellos?\b|\blogos?\b|u_tamano|Logotamano', 'b'),
     ('camara', r'SLOT_|cctv|\bcamaras?\b|\bcams?\b|source\s*=\s*[\'"][^\'"]*(?:base17|switch1|cam)', 'b'),
-    ('LZX', r'\blzx\b|sandin|videomancer|rutt|\betra\b|wavefold|colorizer|mainbow|video synth', 'b'),
+    ('LZX', r'\blzx\b|lzx_sinte|sinte\.py|sandin|videomancer|rutt|\betra\b|wavefold|colorizer|mainbow|video synth', 'b'),
     ('particulas', r'particul|particle|physarum|instanc|enjambre|boids|glslPOP|\bpops?\b', 's'),
     ('video', r'moviefilein|\bhap\b|\.mov\b|\.mp4\b|\bvideos?_', 'b'),
     ('3D', r'renderTOP|geometryCOMP|cameraCOMP|raymarch|ray march|\bsdf\b', 's'),
@@ -42,7 +42,40 @@ ETIQUETAS = [   # (etiqueta, regex, donde): 'b' = builder + nombre · 's' = tamb
     ('red de nodos', r'red_nodos', 'b'),
     ('texto', r'textTOP|tipograf|letras|\btitulos?\b', 'b'),
     ('tox', r'loadTox|pal_norte\.montar', 'b'),
+    # IA (2026-12-01): corre un modelo (pose, manos, cara, recorte, profundidad, pintura) = gasta GPU aparte
+    ('IA', r'usa_ia_|fx_pose|ia_escena|/project2/ia_(?:pose|recorte|profundidad|pintura)', 'b'),
 ]
+
+# ---------------------------------------------------------------- familia de los FX (2026-12-01)
+# Por COMO SE VE (la IA va aparte, como etiqueta). Se adivina por el nombre y las etiquetas; para corregir una,
+# en el builder: "# familia: SENAL" (SENAL · FEEDBACK · TEXTURA · COLOR · FORMA · CUERPO).
+FAMILIAS = ['CUERPO', 'SENAL', 'FEEDBACK', 'TEXTURA', 'COLOR', 'FORMA']
+FAMILIA_NOMBRE = [   # en orden: la primera que pegue
+    ('CUERPO', r'silueta|contorno|aura|rostro|mascara|vigilancia|surveillance|manos|rayo|camara_sigue|\bcara\b|cuerpo'),
+    ('SENAL', r'senal|jpeg|corte|aberracion|chroma|compresion|camcorder|datamosh|rewind|interferencia|anomaly|'
+              r'semimuerto|glitch|circuit|vveb|crt|vhs'),
+    ('FEEDBACK', r'\beco\b|retorno|trail|time|howler|sueno|entropia|slitscan|fantasma|ghost|echo|memoria|exposicion'),
+    ('TEXTURA', r'super_?8|emulsion|fotocopia|tinta|acuarela|serigrafia|cartel|pintura|doodle|trama|caricatura|'
+                r'halftone|flash|noche|cemento'),
+    ('COLOR', r'termico|thermal|rojo|duotono|nucleo|halate|liquid|neon|chicha|color'),
+    ('FORMA', r'caleidoscopio|onda|mareo|refract|doble|geometria|tormenta|barrido|espejo'),
+]
+FAMILIA_NOMBRE = [(f, re.compile(p, re.I)) for f, p in FAMILIA_NOMBRE]
+FAMILIA_ETIQ = [('glitch', 'SENAL'), ('CRT', 'SENAL'), ('feedback', 'FEEDBACK'), ('trama', 'TEXTURA'), ('LZX', 'SENAL')]
+RE_FAMILIA = re.compile(r'#\s*familia:\s*(\w+)', re.I)
+
+
+def familia(texto, nombre, etiq):
+    m = RE_FAMILIA.search(texto)
+    if m and m.group(1).upper() in FAMILIAS:
+        return m.group(1).upper()
+    for f, rx in FAMILIA_NOMBRE:
+        if rx.search(nombre):
+            return f
+    for e, f in FAMILIA_ETIQ:
+        if e in etiq:
+            return f
+    return 'OTRO'
 ETIQ_RE = [(t, re.compile(p, re.I), d) for t, p, d in ETIQUETAS]
 
 
@@ -108,7 +141,7 @@ def builders_de(show):
     """[(ruta, tipo, formato)] de un show."""
     b = os.path.join(show, 'builders')
     out = []
-    for sub, tipo in (('visuales', 'visual'), ('efectos', 'fx'), ('layouts', 'escena')):
+    for sub, tipo in (('visuales', 'visual'), ('efectos', 'fx'), ('efectos_disponibles', 'fx'), ('layouts', 'escena')):
         d = os.path.join(b, sub)
         if os.path.isdir(d):
             for f in sorted(os.listdir(d)):
@@ -346,6 +379,8 @@ def buscar_thumb(show, base_n, slug, tipo, ruta_builder):
             cands += [os.path.join(show, d, os.path.splitext(os.path.basename(ruta_builder))[0].replace('setup_', '') + '.jpg')]
         if base_n is not None:
             cands += [os.path.join(show, d, 'base%d.jpg' % base_n)]
+    for ext in ('.png', '.jpg'):               # previews exportados del show (Mercado Libre, Corona x Future)
+        cands.append(os.path.join(show, 'exports', 'previews', slug + ext))
     for c in cands:
         if os.path.isfile(c):
             return c
@@ -364,6 +399,60 @@ def hacer_thumb(origen, destino, rapido):
     except Exception as e:
         print('  [thumb] no se pudo', origen, e)
         return False
+
+
+RESUMEN_PRESET = [('Rampa', 'rampa'), ('Onda', 'onda'), ('Modo', 'mezcla'), ('Keymodo', 'key')]
+
+
+def presets_sinte(shows):
+    """SINTES: cada preset del modulo lzx_sinte (de fabrica: modulos/lzx_sinte/presets.json; de cada show:
+    control/sinte_presets.json) es una entrada. Se cargan desde la pagina Sinte del show (no se importan)."""
+    fuentes = [(os.path.join(PLANTILLA, 'modulos', 'lzx_sinte', 'presets.json'), PLANTILLA, 'de fabrica')]
+    fuentes += [(os.path.join(sh, 'control', 'sinte_presets.json'), sh, 'del show') for sh in shows]
+    porid = {}
+    for ruta, show, origen in fuentes:
+        if not os.path.isfile(ruta):
+            continue
+        try:
+            data = json.load(open(ruta, encoding='utf-8'))
+        except Exception as e:
+            print('  [sinte] no se pudo leer', ruta, e)
+            continue
+        nombre_sh, anio = nombre_show(show) if show != PLANTILLA else ('PLANTILLA', None)
+        fecha = time.strftime('%Y-%m-%d', time.localtime(os.path.getmtime(ruta)))
+        for nom, vals in data.items():
+            if not isinstance(vals, dict):
+                continue
+            iid = 'sinte_preset_' + re.sub(r'[^a-z0-9]+', '_', nom.lower()).strip('_')
+            gens = sum(1 for k in range(1, 5) if float(vals.get('Nivel%d' % k, 0) or 0) > 0.01)
+            partes = ['%d generador%s' % (gens, '' if gens == 1 else 'es')]
+            for k in range(1, 5):
+                if float(vals.get('Nivel%d' % k, 0) or 0) > 0.01:
+                    partes.append('%s %s/%s' % ('ABCD'[k - 1], vals.get('Rampa%d' % k, '?'), vals.get('Onda%d' % k, '?')))
+            if vals.get('Modo'):
+                partes.append('mezcla ' + str(vals['Modo']))
+            if float(vals.get('Fbcant', 0) or 0) > 0.01:
+                partes.append('feedback %.2f' % float(vals['Fbcant']))
+            desc = 'Preset del SINTE (%s): %s. Se carga en la pagina Sinte del show (modulo lzx_sinte).' % (
+                origen, ' · '.join(partes))
+            sl = [dict(par=k, default=v) for k, v in vals.items() if isinstance(v, (int, float)) and not isinstance(v, bool)]
+            ap = dict(show=nombre_sh, anio=anio, carpeta=os.path.relpath(show, FREELANCE).replace(os.sep, '/'),
+                      builder=os.path.relpath(ruta, show).replace(os.sep, '/'), base=None, fecha=fecha)
+            if iid in porid:
+                porid[iid]['versiones'][0]['apariciones'].append(ap)
+                if nombre_sh not in porid[iid]['shows']:
+                    porid[iid]['shows'].append(nombre_sh)
+                continue
+            extra = os.path.join(AQUI, 'thumbs_extra', iid + '.jpg')
+            thumb = 'thumbs/' + iid + '.jpg' if os.path.isfile(extra) and hacer_thumb(
+                extra, os.path.join(THUMBS, iid + '.jpg'), '--rapido' in sys.argv) else None
+            v = dict(hash=iid, formato='preset', descripcion=desc, llamada=None, shaders=[], assets=[], lineas_shader=0,
+                     sliders=[], extras=sl, colores=[], fuente=None, feedback=float(vals.get('Fbcant', 0) or 0) > 0.01,
+                     etiquetas=['LZX', 'preset'], libs=[], apariciones=[ap], fecha=fecha, importable=False)
+            porid[iid] = dict(id=iid, nombre=nom.upper(), tipo='sinte', shows=[nombre_sh], en_plantilla=show == PLANTILLA,
+                              familia=None, ia=False, etiquetas=['LZX', 'preset'], thumb=thumb, thumb_extra=bool(thumb),
+                              fecha=fecha, descripcion=desc, versiones=[v])
+    return list(porid.values())
 
 
 def main():
@@ -419,7 +508,7 @@ def main():
                     sliders=info['sliders'], extras=info['extras'], colores=info['colores'],
                     fuente=info['fuente'], feedback=info['feedback'],
                     etiquetas=etiquetas(texto, ' '.join(sh_txt.values()), slug, info, tipo),
-                    libs=libs,
+                    libs=libs, _texto=texto[:4000],
                     apariciones=[], thumb_origen=None, fecha=aparicion['fecha'])
             v['apariciones'].append(aparicion)
             if aparicion['fecha'] > v['fecha']:
@@ -451,6 +540,12 @@ def main():
                 if hacer_thumb(v['thumb_origen'], dest, rapido):
                     thumb = 'thumbs/' + iid + '.jpg'
                 break
+        extra = os.path.join(AQUI, 'thumbs_extra', iid + '.jpg')     # sacar_thumbs.py (render aproximado en TD)
+        if thumb is None and os.path.isfile(extra) and hacer_thumb(extra, os.path.join(THUMBS, iid + '.jpg'), rapido):
+            thumb = 'thumbs/' + iid + '.jpg'
+            item_extra = True
+        else:
+            item_extra = False
         etq = []
         for v in vs:
             etq += [e for e in v['etiquetas'] if e not in etq]
@@ -459,10 +554,18 @@ def main():
             v.pop('slug', None)
             v.pop('tipo', None)
             v['importable'] = v['formato'] == 'plantilla' and v['llamada'] is not None
+        if tipo == 'visual' and 'LZX' in etq:
+            tipo = 'sinte'                          # SINTES: visuales de sintesis de video (LZX, Rutt/Etra, Sandin...)
         nombre = slug.replace('_', ' ').strip().upper()
+        nombre = re.sub(r'^ISF ', '', nombre)       # pack ISF de la plantilla: "ISF MALA SENAL" -> "MALA SENAL"
+        fam = familia(top.get('_texto', ''), slug, etq) if tipo == 'fx' else None
+        for v in vs:
+            v.pop('_texto', None)
         items.append(dict(id=iid, nombre=nombre, tipo=tipo, shows=shows, en_plantilla='PLANTILLA' in shows,
-                          etiquetas=etq, thumb=thumb, fecha=max(v['fecha'] for v in vs),
+                          familia=fam, ia='IA' in etq,
+                          etiquetas=etq, thumb=thumb, thumb_extra=item_extra, fecha=max(v['fecha'] for v in vs),
                           descripcion=top['descripcion'], versiones=vs))
+    items += presets_sinte(shows)
     items.sort(key=lambda i: (i['tipo'], i['nombre']))
     cat = dict(generado=time.strftime('%Y-%m-%d %H:%M'), raiz=FREELANCE.replace('\\', '/'),
                shows=sorted({a['show'] for i in items for v in i['versiones'] for a in v['apariciones']}),
@@ -478,6 +581,8 @@ def main():
           '| en varios shows:', sum(1 for i in items if len(i['shows']) > 1))
     print('por show:', dict(Counter(s for i in items for s in i['shows'])))
     print('etiquetas:', dict(Counter(e for i in items for e in i['etiquetas']).most_common()))
+    print('familias (fx):', dict(Counter(i['familia'] for i in items if i['tipo'] == 'fx').most_common()),
+          '| con IA:', sum(1 for i in items if i['ia']))
     print('->', SALIDA)
 
 

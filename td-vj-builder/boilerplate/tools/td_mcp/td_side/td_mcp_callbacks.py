@@ -96,15 +96,82 @@ def cmd_errores(a):
             'recortado': total > len(res)}
 
 
+CAP_PANEL = '_cap_mcp'          # TOP temporal en /project2 para ver un panel (la UI) como imagen
+CAP_CUADROS = 4                  # cuadros que espera antes de tomar la foto
+
+
+def _ventana_de(t):
+    """Window COMP abierto que muestra este panel (ej. /perform -> /project2/ui_perform), o None."""
+    for w in root.findChildren(type=windowCOMP):
+        try:
+            if w.isOpen and w.par.winop.eval() is not None and w.par.winop.eval().path == t.path:
+                return w
+        except Exception:
+            continue
+    return None
+
+
+def _captura_panel(t):
+    """Panel COMP (ej. /project2/ui_perform) -> TOP con su imagen. Dos pasos: la primera llamada crea el TOP y
+    regresa None (el servidor vuelve a preguntar); a los CAP_CUADROS cuadros regresa el TOP y ver_salida lo borra
+    (por si acaso tambien se borra solo a los 300 cuadros).
+    - Con la ventana de ese panel abierta (Window COMP, ej. /perform): Screen Grab TOP del monitor de esa ventana,
+      recortado a ella = la UI tal cual se ve (textos, miniaturas, video). Si otra ventana la tapa, sale eso.
+    - Sin ventana: OP Viewer TOP. OJO (TD 2023.11600): fuera de pantalla solo pinta las cajas, sin textos ni
+      imagenes; y rendir la UI asi baja los FPS (de 30 a ~4)."""
+    R = op('/project2')
+    c = R.op(CAP_PANEL)
+    if c is not None and c.fetch('para', '', search=False) != t.path:
+        c.destroy()
+        c = None
+    if c is None:
+        w = _ventana_de(t)
+        if w is not None:
+            c = R.create(screengrabTOP, CAP_PANEL)
+            k = int(w.par.monitor.eval()) if hasattr(w.par, 'monitor') else 0
+            m = monitors[k] if 0 <= k < len(monitors) else None
+            c.par.source = str(k + 1)            # 'Display N' (1 = el primero); 0 = escritorio completo
+            if m is not None and (w.par.winw.eval() < m.width or w.par.winh.eval() < m.height):
+                x0 = float(w.par.winoffsetx.eval()) / m.width
+                y0 = float(w.par.winoffsety.eval()) / m.height
+                c.par.left, c.par.right = x0, x0 + float(w.par.winw.eval()) / m.width
+                c.par.bottom, c.par.top = y0, y0 + float(w.par.winh.eval()) / m.height
+            c.store('como', 'pantalla (%s, monitor %d)' % (w.path, k))
+        else:
+            c = R.create(opviewerTOP, CAP_PANEL)
+            c.par.opviewer = t.path
+            c.par.outputresolution = 'custom'
+            c.par.resolutionw = max(int(t.par.w.eval()), 16)
+            c.par.resolutionh = max(int(t.par.h.eval()), 16)
+            c.store('como', 'OP Viewer: sin ventana abierta solo salen las cajas, sin textos ni imagenes')
+        c.nodeX, c.nodeY = -800, 2600
+        c.store('para', t.path)
+        c.store('desde', absTime.frame)
+        run("op('/project2/%s').destroy() if op('/project2/%s') is not None else None" % (CAP_PANEL, CAP_PANEL),
+            delayFrames=300)
+        return None
+    if absTime.frame - c.fetch('desde', absTime.frame, search=False) < CAP_CUADROS:
+        return None
+    return c
+
+
 def cmd_ver_salida(a):
     t = _op(a.get('ruta_top'))
+    cap = None
     if t.isCOMP:
         # COMP con salida TOP (ej. blend_switch): usar su primer Out TOP
         outs = [o for o in t.findChildren(type=outTOP, depth=1)]
         outs.sort(key=lambda o: (o.par.index.eval() if hasattr(o.par, 'index') else 0, o.name))
-        if not outs:
-            raise ValueError('%s es un COMP sin Out TOP' % t.path)
-        t = outs[0]
+        if outs:
+            t = outs[0]
+        elif t.isPanel:
+            # panel sin Out TOP (la UI de perform, un boton...): se ve con un OP Viewer TOP temporal
+            cap = _captura_panel(t)
+            if cap is None:
+                return {'esperar': True}
+            t = cap
+        else:
+            raise ValueError('%s es un COMP sin Out TOP (y no es un panel)' % t.path)
     if not t.isTOP:
         raise ValueError('%s no es un TOP (ni COMP con Out TOP)' % t.path)
     fmt = (a.get('formato') or 'png').lower().strip('.')
@@ -125,6 +192,10 @@ def cmd_ver_salida(a):
             res['preview'] = prev
         except Exception:
             pass
+    if cap is not None:
+        res['panel'] = cap.fetch('para', '', search=False)
+        res['captura'] = cap.fetch('como', '', search=False)
+        cap.destroy()
     return res
 
 
@@ -427,7 +498,7 @@ def cmd_ver_red(a):
     o = _op(a.get('ruta') or '/project2')
     if not o.isCOMP:
         raise ValueError('%s no es un COMP' % o.path)
-    hijos = [c for c in o.children if c.name not in ('_cap_ui',)]
+    hijos = [c for c in o.children if c.name not in ('_cap_ui', CAP_PANEL)]
     recuadros = [c for c in hijos if c.OPType == 'annotateCOMP']
     nodos = [c for c in hijos if c.OPType != 'annotateCOMP']
     if not hijos:

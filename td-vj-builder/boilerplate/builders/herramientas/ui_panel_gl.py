@@ -27,7 +27,9 @@ except NameError:
         pass
     TEMA = (_S.fetch('ui_tema_paneles', None, search=False) if _S is not None else None) or _tema_json or 'clasico'
 if _S is not None:
-    _S.store('ui_tema_paneles', TEMA)
+    _v = TEMA
+    if _S.fetch('ui_tema_paneles', None, search=False) != _v:   # solo si cambia: store() avisa a expresiones de paneles ya destruidos y tumbaba a TD (setup_ui.guarda, 2026-12-11)
+        _S.store('ui_tema_paneles', _v)
 if TEMA == 'clasico':
     QUITAR = True
 # paneles: nombre -> (panel viejo de TD, color de su columna, modo LISTA)

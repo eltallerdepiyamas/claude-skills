@@ -194,7 +194,17 @@ else:
     if actual is not None and actual.name == 'titulos_sw':      # con show_titulos: VVeb va ANTES de los titulos
         COLOR = actual                                          # (las letras no pasan por el efecto)
         actual = COLOR.inputConnectors[0].connections[0].owner if COLOR.inputConnectors[0].connections else None
-    if actual is not None and actual is not C:
+    if actual is not None and actual.name == 'fxg_cantidad':
+        # con la MEZCLA (setup_mezcla.py): color_final lee el cruce de CANTIDAD DE FX. VVeb va ANTES del cruce,
+        # en su entrada "con FX" (1); si se metiera despues, setup_mezcla lo reconecta en circulo -> salida negra
+        # (2026-12-02, MIDI_LAB).
+        cr = actual
+        pre = cr.inputs[1] if len(cr.inputs) > 1 else None
+        if pre is C or pre is None:
+            pre = op('/project1/curcuitBending1')
+        C.inputConnectors[0].connect(pre.outputConnectors[0])
+        cr.inputConnectors[1].connect(C.outputConnectors[0])
+    elif actual is not None and actual is not C:
         src = actual.outputConnectors[0] if hasattr(actual, 'outputConnectors') and actual.outputConnectors else actual
         C.inputConnectors[0].connect(src)
         COLOR.inputConnectors[0].connect(C.outputConnectors[0])

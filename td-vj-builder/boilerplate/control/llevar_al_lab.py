@@ -6,7 +6,7 @@ FUERA de TD, con Python normal, desde la carpeta de la plantilla:
     python control/llevar_al_lab.py _UI_LAB --probar     solo dice que haria
     python control/llevar_al_lab.py _UI_LAB --traer      lab -> plantilla (lo que se cambio y probo en el lab)
     python control/llevar_al_lab.py _UI_LAB --forzar control/x.py   copia ESE archivo aunque choque
-El lab se busca por nombre en 01. FREELANCE/2026/ y en C:/labs (o se da la ruta completa).
+El lab se busca por nombre en 01. FREELANCE/2026/, D:/labs y C:/labs (o se da la ruta completa).
 
 Como decide (2026-12-01: hoy se copiaron ~30 archivos a mano, comparando antes para no pisar otra sesion):
   - Guarda en el lab `.lab_base.json` = como estaba cada archivo la ultima vez que se sincronizo (huella).
@@ -42,10 +42,10 @@ def git(*args):
 
 
 def encontrar_lab(nombre):
-    for c in (nombre, os.path.join(FREELANCE, '2026', nombre), os.path.join('C:/labs', nombre)):
+    for c in (nombre, os.path.join(FREELANCE, '2026', nombre), os.path.join('D:/labs', nombre), os.path.join('C:/labs', nombre)):
         if os.path.isdir(c) and os.path.abspath(c) != RAIZ:
             return os.path.abspath(c)
-    raise SystemExit('[X] no encuentro el lab "%s" (2026/ o C:/labs, o la ruta completa)' % nombre)
+    raise SystemExit('[X] no encuentro el lab "%s" (2026/, D:/labs o C:/labs, o la ruta completa)' % nombre)
 
 
 NUNCA = ('ES_BOILERPLATE', '.gitignore', BASE)      # marca de la plantilla y cosas de git: no van a un lab

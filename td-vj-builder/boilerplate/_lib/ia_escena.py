@@ -10,6 +10,7 @@ Que hace:
       mascara      -> /project2/ia_recorte/out1      (blanco = persona)
       profundidad  -> /project2/ia_profundidad/out1  (blanco = cerca)
       pintura      -> /project2/ia_pintura/out1      (la camara pintada, 640x360 estirada: mismas coordenadas)
+      pose         -> /project2/ia_pose/out1         (17x1 rgba32float: r = u, g = v, b = confianza; texelFetch)
     Con una camara: sTD2DInputs[0] = camara, [1] = mascara (o profundidad), [2] = profundidad (si van las dos).
   - uniforms uIaMascara / uIaProf = 1 cuando la IA ya tiene imagen fresca, 0 si no (modulo apagado, cargando
     o no instalado): el shader enseña la camara normal en vez de negro.
@@ -27,7 +28,8 @@ import tdvj_core as core
 
 MODULOS = {'mascara': ('ia_recorte', 'uIaMascara', 'usa_ia_recorte'),
            'profundidad': ('ia_profundidad', 'uIaProf', 'usa_ia_profundidad'),
-           'pintura': ('ia_pintura', 'uIaPintura', 'usa_ia_pintura')}
+           'pintura': ('ia_pintura', 'uIaPintura', 'usa_ia_pintura'),
+           'pose': ('ia_pose', 'uIaPose', 'usa_ia_pose')}
 
 
 ESCENA = '/project2/base17/escena_modular'
@@ -50,13 +52,13 @@ def ligar(ligas):
                   "(op(%r).op(str(op(%r).par.Modoescena.eval())))" % (LEER[tipo] % ep, ep, p.default, ESCENA, ESCENA))
 
 
-def conectar(comp, mascara=False, profundidad=False, pintura=False):
+def conectar(comp, mascara=False, profundidad=False, pintura=False, pose=False):
     g = comp.op('glsl_layout')
     if g is None:
         raise ValueError('%s no tiene glsl_layout (correr build_layout antes)' % comp.path)
     for t in [t for t in comp.tags if t.startswith('usa_ia_')]:
         comp.tags.remove(t)
-    pedidas = [k for k, quiero in (('mascara', mascara), ('profundidad', profundidad), ('pintura', pintura)) if quiero]
+    pedidas = [k for k, quiero in (('mascara', mascara), ('profundidad', profundidad), ('pintura', pintura), ('pose', pose)) if quiero]
     specs = []
     y = -130 * len(g.inputs) - 100
     for k in pedidas:
@@ -95,6 +97,21 @@ def conectar(comp, mascara=False, profundidad=False, pintura=False):
             else:
                 core.warn('%s: el recorte mira %s y la escena %s: sin sincronia (puede verse halo)' % (
                     comp.name, fuente_ia or '-', fuente_esc))
+
+    # lo mismo con la POSE (2026-12-01): camara retrasada lo que tarda el esqueleto (ia_pose/out3)
+    if pose and not mascara:
+        pm = op('/project2/ia_pose')
+        cam = comp.op('cam_in_1')
+        show = op('/project2/show')
+        fuente_ia = str(show.par.Iaposfuente.eval()) if show is not None and hasattr(show.par, 'Iaposfuente') else ''
+        if pm is not None and pm.op('out3') is not None and cam is not None:
+            fuente_esc = cam.par.top.eval()
+            fuente_esc = fuente_esc.path if hasattr(fuente_esc, 'path') else str(fuente_esc)
+            if fuente_ia and op(fuente_ia) is not None and op(fuente_ia).path == fuente_esc:
+                cam.par.top = pm.op('out3').path
+                core.log('%s: camara en sincronia con la pose (ia_pose/out3)' % comp.name)
+            else:
+                core.warn('%s: la pose mira %s y la escena %s: sin sincronia' % (comp.name, fuente_ia or '-', fuente_esc))
 
     # bloques de uniforms extra despues de los que puso build_layout
     n0 = 0

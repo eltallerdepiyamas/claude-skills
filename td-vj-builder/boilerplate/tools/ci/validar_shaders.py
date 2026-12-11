@@ -20,7 +20,9 @@ import sys
 import tempfile
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-EXT = ('.frag', '.glsl')
+EXT = ('.frag', '.glsl', '.vert')
+# GLSL MAT (3D): *.vert = vertex shader · *_mat.frag / *_frag.glsl junto a un .vert del mismo nombre = pixel
+# shader del MAT. Se compilan con el encabezado del MAT (P, uv, TDDeform, TDWorldToProj...), no con el del TOP.
 SALTAR = ('_descartados', 'Backup', '.git', 'lib')      # shaders que ya no se usan · lib/ = piezas sin main
 LIB = os.path.join(RAIZ, 'shaders', 'lib')
 INCLUDE = re.compile(r'^[ \t]*#include\s*</project2/shader_lib/(\w+)>[^\n]*$', re.M)
@@ -50,6 +52,41 @@ uvec4 TDOutputSwizzle(uvec4 c) { return c; }
 '''
 
 
+PRELUDIO_MAT_VERT = '''#version 460
+// --- lo que TouchDesigner agrega al vertex shader de un GLSL MAT (imitado para validar) ---
+in vec3 P;
+in vec3 N;
+in vec4 Cd;
+in vec4 T;
+in vec3 uv[8];
+vec4 TDDeform(vec3 p) { return vec4(p, 1.0); }
+vec4 TDDeform(vec4 p) { return p; }
+vec4 TDWorldToProj(vec4 p) { return p; }
+vec4 TDWorldToProj(vec3 p) { return vec4(p, 1.0); }
+int TDInstanceID() { return 0; }
+int TDCameraIndex() { return 0; }
+#line 1
+'''
+PRELUDIO_MAT_FRAG = '''#version 460
+// --- lo que TouchDesigner agrega al pixel shader de un GLSL MAT (imitado para validar) ---
+void TDCheckDiscard() {}
+vec4 TDOutputSwizzle(vec4 c) { return c; }
+#line 1
+'''
+
+
+def tipo(ruta):
+    """'vert' / 'mat' (pixel de un GLSL MAT) / 'top'."""
+    r = ruta.lower()
+    if r.endswith('.vert'):
+        return 'vert'
+    if r.endswith('_mat.frag') or (r.endswith('_frag.glsl') and os.path.exists(ruta[:-len('_frag.glsl')] + '_vert.glsl')):
+        return 'mat'
+    if r.endswith('_vert.glsl') and os.path.exists(ruta[:-len('_vert.glsl')] + '_frag.glsl'):
+        return 'vert'
+    return 'top'
+
+
 def rel(ruta):
     try:
         return os.path.relpath(ruta, RAIZ).replace(os.sep, '/')
@@ -71,11 +108,13 @@ def validar(ruta, exe):
     txt = open(ruta, encoding='utf-8-sig').read()
     txt = re.sub(r'^\s*#version[^\n]*\n', '', txt, count=1)     # TD pone la version; si el archivo trae una, se usa la nuestra
     txt = expandir(txt)
-    with tempfile.NamedTemporaryFile('w', suffix='.frag', delete=False, encoding='utf-8') as t:
-        t.write(PRELUDIO + txt)
+    t_ = tipo(ruta)
+    pre = {'vert': PRELUDIO_MAT_VERT, 'mat': PRELUDIO_MAT_FRAG}.get(t_, PRELUDIO)
+    with tempfile.NamedTemporaryFile('w', suffix='.vert' if t_ == 'vert' else '.frag', delete=False, encoding='utf-8') as t:
+        t.write(pre + txt)
         tmp = t.name
     try:
-        p = subprocess.run([exe, '-S', 'frag', tmp], capture_output=True, text=True)
+        p = subprocess.run([exe, '-S', 'vert' if t_ == 'vert' else 'frag', tmp], capture_output=True, text=True)
     finally:
         os.remove(tmp)
     salida = (p.stdout + p.stderr).replace(tmp, rel(ruta))
