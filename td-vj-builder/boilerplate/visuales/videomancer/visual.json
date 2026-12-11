@@ -1,0 +1,81 @@
+{
+  "nombre": "videomancer",
+  "titulo": "Videomancer",
+  "descripcion": "Una caja, once programas de proceso de video (solarizado, cuadros de consola, tres tiras, lineas corridas, camara termica, tele codificada, barra rodando, bits rotos, grabado, profundidad, pop art), estilo LZX Videomancer: camaras o patron propio.",
+  "mood": [
+    "retro",
+    "analogico",
+    "glitch"
+  ],
+  "tags": [
+    "LZX",
+    "camaras",
+    "glitch",
+    "grabado",
+    "halftone",
+    "pixel",
+    "procesador",
+    "solarizado",
+    "termico",
+    "vhs",
+    "video synth"
+  ],
+  "clase": "procesador",
+  "sliders": [
+    {
+      "rol": "intensidad",
+      "nombre": "Intensity",
+      "uniform": "u_intensity",
+      "min": 0.0,
+      "max": 1.5,
+      "default": 1.0,
+      "hace": "nivel de salida"
+    },
+    {
+      "rol": "velocidad",
+      "nombre": "Speed",
+      "uniform": "u_speed",
+      "min": 0.0,
+      "max": 3.0,
+      "default": 1.0,
+      "hace": "velocidad del patron y de lo que se mueve en cada programa"
+    },
+    {
+      "rol": "distorsion",
+      "nombre": "Perilla1",
+      "uniform": "u_p1",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.65,
+      "hace": "la perilla principal del programa (solarizado, tamano, desfase, frecuencia, escalones, corte, barra, bits, paso, profundidad, punto)"
+    },
+    {
+      "rol": "color",
+      "nombre": "Tono",
+      "uniform": "u_tono",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.0,
+      "hace": "tono de la paleta"
+    },
+    {
+      "rol": "firma",
+      "nombre": "Perilla2",
+      "uniform": "u_p2",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.4,
+      "hace": "la segunda perilla del programa (linea, umbral, contraste, amplitud, isotermas, banda); el PROGRAMA se escoge con su menu o la perilla 1 del MIDI Mix"
+    }
+  ],
+  "audio": true,
+  "feedback": false,
+  "led": true,
+  "led_nota": "Stic e Isotherm (bloques y escalones planos) son los que mejor se leen en LED. El parpadeo de Stic es un estrobo de 20 Hz: apagado por default.",
+  "licencia": "propia (El Taller de Piyamas): codigo escrito aqui, se puede usar en shows y en la plantilla (ideas de los programs del LZX Videomancer y de su libreria comunitaria, tomadas de sus descripciones; no usa codigo de LZX ni de la libreria)",
+  "show": "PLANTILLA (skill td-video-synth)",
+  "requiere": [
+    "modulos/lzx_sinte (motor de instrumento: MIDI Mix, mapa, presets; viene en la plantilla)"
+  ],
+  "gpu_ms": {}
+}

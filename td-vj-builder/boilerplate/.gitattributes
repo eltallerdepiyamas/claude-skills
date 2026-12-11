@@ -1,0 +1,6 @@
+# No van al espejo publico (claude-skills) hasta que se mande la propuesta: git archive los salta.
+visuales/contorno_q3 export-ignore
+visuales/escaner_q3 export-ignore
+visuales/piezas_q3 export-ignore
+visuales/ruta_michoacan export-ignore
+visuales/velocidad export-ignore

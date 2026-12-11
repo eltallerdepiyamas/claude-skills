@@ -19,6 +19,13 @@ try:
     NOMBRES
 except NameError:
     NOMBRES = []
+# TARDE (setup_ui lo pasa): False = solo los ui.py normales; True = solo los que piden "ui_tarde" en modulo.json
+# (los que se cuelgan de lo que arma ui_sliders_vivo, p.ej. las pestanas de vista; ese paso las borra y rehace).
+# None (de fabrica) = todos.
+try:
+    TARDE
+except NameError:
+    TARDE = None
 
 
 def catalogo():
@@ -85,9 +92,12 @@ def instalar(nombres):
     # UI al dia: setup_ui.py completo, de una vez y en este mismo cuadro (corre los ui.py de todos los modulos).
     # NO usar tdvj_core.refresh_ui() (reconstruccion diferida) desde un instalador: con show_titulos dejo a TD
     # colgado dos veces (2026-11-18).
-    if hechos and op('/project2/ui_perform') is not None:
-        if '_log' in globals():
-            _log('   modulos -> setup_ui.py')
+    # Desde armar.py (_log existe) NO: armar hace la UI en su propio paso al final. Instalar 3 modulos + setup_ui en
+    # un solo cuadro tumbo a TD (2026-12-02, MIDI_LAB: lzx_vveb + ctl_gostream + lzx_sinte).
+    if '_log' in globals():
+        if hechos:
+            _log('   modulos: la UI la rehace armar en su paso "UI"')
+    elif hechos and op('/project2/ui_perform') is not None:
         p = project.folder + '/builders/herramientas/setup_ui.py'
         exec(compile(open(p, encoding='utf-8').read(), p, 'exec'), dict(globals(), __file__=p))
     return hechos
@@ -100,6 +110,8 @@ def ui(nombres=None):
     cat = catalogo()
     hechos = []
     for n, m in cat.items():
+        if TARDE is not None and bool(m.get('ui_tarde')) != TARDE:
+            continue
         if m.get('ui') and (n in nombres if nombres is not None else instalado(m)):
             if '_log' in globals():
                 _log('       ui modulo -> ' + n)

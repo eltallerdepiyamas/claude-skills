@@ -37,4 +37,13 @@ CONFIG = dict(
     ],
 )
 
+# INSTRUMENTO (2026-12-10): pagina Sinte, MIDI Mix, mapa que se toca y vista MIDI MIX con el motor de modulos/lzx_sinte.
+# Columnas del MIDI Mix: (titulo, 3 perillas, fader, MUTE, REC ARM); mismo orden en howler_ctl.py. MASTER = Intensity.
+COLS = [
+    ('WARP', [('Warpfreq', 'Frecuencia'), ('Warpphase', 'Fase'), ('Warp', 'Profundidad')], ('Decay', 'Retencion'), None, 'Resetfb'),
+    ('SEED', [('Bandas', 'Bandas'), ('Seedinject', 'Entrada'), ('Tono', 'Tono')], ('Speed', 'Velocidad'), None, None),
+]
+exec(open(project.folder + '/modulos/lzx_sinte/ligero.py', encoding='utf-8').read())
+CONFIG['extra'] = instrumento_ligero('Howler', 'visuales/howler/howler_ctl.py', COLS)
+
 tdvj_core.build_visual(**CONFIG)

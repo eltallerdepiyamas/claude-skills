@@ -26,3 +26,24 @@ for i, ruta in enumerate(sorted(glob.glob(project.folder + '/shaders/lib/*.glsl'
     d.par.syncfile = True
     hechos.append(nombre)
 print('[ok] shader_lib: %s  ·  #include </project2/shader_lib/<nombre>>' % ', '.join(hechos))
+
+# RECOMPILAR lo que se construyo ANTES de que existiera la libreria (2026-12-11, BIBLIOTECA_LAB: en un show nuevo
+# slitscan y smoothlife quedaban con "Could not process include directive" en sus shaders auxiliares, porque
+# armar.py construia las bases antes de este paso y un GLSL TOP no vuelve a compilar solo cuando aparece el
+# include). Soltar y volver a poner el DAT del shader lo obliga a compilar.
+rehechos = []
+for g in R.findChildren(type=glslTOP) + R.findChildren(type=glslMAT) + R.findChildren(type=glslmultiTOP):
+    if 'compile errors' not in (g.warnings() or ''):
+        continue
+    for n in ('pixeldat', 'vertexdat', 'computedat', 'pdat', 'vdat'):
+        par = getattr(g.par, n, None)
+        if par is not None and par.mode == ParMode.CONSTANT and par.val:
+            v = par.val
+            par.val = ''
+            g.cook(force=True)
+            par.val = v
+    g.cook(force=True)
+    rehechos.append(g.path + ('' if 'compile errors' not in (g.warnings() or '') else '  [X sigue con error]'))
+if rehechos:
+    print('[ok] shader_lib: recompilados %d shaders que no encontraban la libreria: %s' % (len(rehechos), ', '.join(rehechos)))
+

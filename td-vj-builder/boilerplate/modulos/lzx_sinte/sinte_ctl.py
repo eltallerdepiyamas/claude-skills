@@ -6,15 +6,17 @@
 #   7   COLOR           Tono · Ciclo · Color vs luma · BRILLO        MUTE = invertir paleta
 #   8   FEEDBACK        Zoom · Giro · Corrimiento · CANTIDAD          REC = reset feedback
 #   MASTER = Nivel · BANK < > = preset anterior / siguiente · SOLO = aleatorio
-# Toma suave: una perilla no brinca el valor; lo agarra cuando pasa por donde esta (como el modo VVEB).
+# Sin toma suave (2026-12-02, pedido del usuario: "se sentia muerta"): la perilla manda su valor de inmediato.
+# TOMA_SUAVE = True la regresa (la perilla agarra el valor cuando pasa por donde esta, como el modo VVEB).
+TOMA_SUAVE = False
 # Los numeros de CC / nota salen de MAPA_CC y MAPA_NOTAS; si el aparato manda otros, se cambian en
 # proyecto.json -> "sinte": {"cc_columnas": [...], "notas": {...}} (ver LEEME). "Ultimo control" dice que llega.
-import json, os, random
+import json, math, os, random
 
 CC_COLUMNAS = [17, 21, 25, 29, 47, 51, 55, 59]     # perilla 1 de cada columna; perilla 2 = +1, 3 = +2, fader = +3
 CC_MASTER = 63
-NOTAS = {'mute': [1, 4, 7, 10, 13, 16, 19, 22], 'rec': [3, 6, 9, 12, 15, 18, 21, 24],
-         'bank_izq': 25, 'bank_der': 26, 'solo': 27}
+NOTAS = {'mute': [2, 5, 8, 11, 14, 17, 20, 23], 'rec': [4, 7, 10, 13, 16, 19, 22, 25],    # confirmadas con el aparato 2026-12-01
+         'bank_izq': 26, 'bank_der': 27, 'solo': 28}
 COLUMNAS = [
     ['Freq1', 'Vel1', 'Fold1', 'Nivel1'], ['Freq2', 'Vel2', 'Fold2', 'Nivel2'],
     ['Freq3', 'Vel3', 'Fold3', 'Nivel3'], ['Freq4', 'Vel4', 'Fold4', 'Nivel4'],
@@ -22,8 +24,19 @@ COLUMNAS = [
     ['Tono', 'Ciclo', 'Colormix', 'Brillo'], ['Fbzoom', 'Fbrot', 'Fbcorr', 'Fbcant'],
 ]
 MUTE = ['Cv1', 'Cv2', 'Cv3', 'Cv4', 'Invertir', 'Keyinv', 'Invpaleta', None]
-REC = ['Rampa1', 'Rampa2', 'Rampa3', 'Rampa4', None, None, None, 'Resetfb']
+REC = ['Rampa1', 'Rampa2', 'Rampa3', 'Rampa4', 'Resetfases', None, None, 'Resetfb']
 VENTANA = 0.05
+# CURVAS del MIDI Mix (2026-12-02, pedido del usuario: "la velocidad se va muy alv"). Lineal sobre todo el rango
+# del parametro era demasiado: Velocidad -2..2 cuando lo que se ve bien es ±0.3 (ver aleatorio()). Ahora:
+#   ('bi', centro, alcance, potencia): perilla al centro = centro (con zona muerta), fina cerca del centro y lo
+#        extremo hasta el final del giro. ('exp', min, max): exponencial (frecuencias, tiempos: cada tramo multiplica).
+# Solo cambia lo que hace la PERILLA FISICA; los sliders de la UI siguen con el rango completo.
+ZONA_MUERTA = 0.04
+CURVAS = {'Vel1': ('bi', 0.0, 1.0, 2.0), 'Vel2': ('bi', 0.0, 1.0, 2.0), 'Vel3': ('bi', 0.0, 1.0, 2.0),
+          'Vel4': ('bi', 0.0, 1.0, 2.0),
+          'Freq1': ('exp', 0.5, 32.0), 'Freq2': ('exp', 0.5, 32.0), 'Freq3': ('exp', 0.5, 32.0), 'Freq4': ('exp', 0.5, 32.0),
+          'Fbzoom': ('bi', 1.0, 0.06, 2.5), 'Fbrot': ('bi', 0.0, 0.05, 2.5),
+          'Ciclo': ('exp', 0.25, 4.0), 'Suavidad': ('exp', 0.003, 0.3), 'Contraste': ('exp', 0.3, 3.0)}
 FABRICA = project.folder + '/modulos/lzx_sinte/presets.json'
 PROPIOS = project.folder + '/control/sinte_presets.json'
 NO_PRESET = {'Preset', 'Nombre', 'Midimix', 'Faders', 'Ultimo', 'Bypass'}
@@ -87,24 +100,59 @@ def _norm(val, prev):
 
 
 def _poner(nombre, v01, canal):
-    """Perilla 0..1 -> parametro (rango normal; menus por indice), con toma suave."""
-    p = getattr(B().par, nombre, None)
+    """Perilla 0..1 -> parametro (rango normal; menus por indice); toma suave solo si TOMA_SUAVE."""
+    p = getattr(B().par, nombre, None) if nombre else None      # None = control sin uso (instrumentos ligeros)
     if p is None:
         return
     if p.isMenu:
         n = len(p.menuNames)
         p.menuIndex = min(int(v01 * n), n - 1)
         return
-    mn, mx = p.normMin, p.normMax
-    v = mn + v01 * (mx - mn)
+    v = curva(nombre, v01, p)
     ag = B().fetch('agarradas', {}, search=False)
-    if not ag.get(canal):
-        actual = (float(p.eval()) - mn) / (mx - mn) if mx != mn else 0
+    if TOMA_SUAVE and not ag.get(canal):
+        actual = perilla(nombre, p)
         if abs(actual - v01) > VENTANA:
             return
         ag[canal] = True
         B().store('agarradas', ag)
     p.val = round(v) if p.isInt else v
+
+
+def curva(nombre, v01, p=None):
+    """Perilla 0..1 -> valor del parametro."""
+    c = CURVAS.get(nombre)
+    if c is None:
+        p = p or getattr(B().par, nombre)
+        return p.normMin + v01 * (p.normMax - p.normMin)
+    if c[0] == 'exp':
+        return c[1] * (c[2] / c[1]) ** v01
+    x = v01 * 2 - 1
+    if abs(x) < ZONA_MUERTA:
+        return c[1]
+    t = (abs(x) - ZONA_MUERTA) / (1 - ZONA_MUERTA)
+    return c[1] + (1 if x > 0 else -1) * c[2] * t ** c[3]
+
+
+def perilla(nombre, p=None):
+    """Lo contrario: valor del parametro -> donde estaria la perilla (0..1). Lo usa el mapa para dibujarla."""
+    p = p or getattr(B().par, nombre, None)
+    if p is None:
+        return 0.0
+    v = float(p.eval())
+    c = CURVAS.get(nombre)
+    if c is None:
+        r = p.normMax - p.normMin
+        return min(max((v - p.normMin) / r, 0.0), 1.0) if r else 0.0
+    if c[0] == 'exp':
+        v = min(max(v, c[1]), c[2])
+        return math.log(v / c[1]) / math.log(c[2] / c[1])
+    d = v - c[1]
+    if abs(d) < 1e-9:
+        return 0.5
+    t = min(abs(d) / c[2], 1.0) ** (1.0 / c[3])
+    x = ZONA_MUERTA + t * (1 - ZONA_MUERTA)
+    return 0.5 + (0.5 if d > 0 else -0.5) * x
 
 
 def _ciclar(nombre):
@@ -226,8 +274,12 @@ def paso(d):
 
 
 def guardar():
-    nombre = B().par.Nombre.eval().strip() or 'Mi preset %d' % (len(_leer(PROPIOS)) + 1)
     d = _leer(PROPIOS)
+    nombre = B().par.Nombre.eval().strip()
+    n = len(d) + 1
+    while not nombre:                     # sin nombre (boton GUARDAR de la UI): el primer "Mi preset N" libre
+        nombre = 'Mi preset %d' % n if ('Mi preset %d' % n) not in presets() else ''
+        n += 1
     d[nombre] = valores()
     os.makedirs(os.path.dirname(PROPIOS), exist_ok=True)
     json.dump(d, open(PROPIOS, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
@@ -264,6 +316,28 @@ def aleatorio():
         b.Resetfb.pulse()
 
 
+def aleatorio_rangos(lo=0.15, hi=0.85):
+    """Aleatorio generico (instrumentos ligeros: howler, sandin_ip): cada control de COLUMNAS cae en la parte media
+    del recorrido de su perilla (con su curva). No toca Nivel, colores ni audio."""
+    b = B()
+    for col in COLUMNAS:
+        for n in col:
+            p = getattr(b.par, n, None) if n else None
+            if p is None or n == 'Intensity' or p.mode != ParMode.CONSTANT:
+                continue
+            if p.isMenu:
+                p.menuIndex = random.randrange(len(p.menuNames))
+            elif p.isToggle:
+                p.val = random.random() < 0.3
+            else:
+                v = curva(n, lo + (hi - lo) * random.random(), p)
+                p.val = round(v) if p.isInt else round(v, 3)
+    b.par.Preset = 'ninguno'
+    soltar()
+    if hasattr(b.par, 'Resetfb'):
+        b.par.Resetfb.pulse()
+
+
 def boton(nombre):
     if nombre == 'Presetant':
         paso(-1)
@@ -271,6 +345,10 @@ def boton(nombre):
         paso(1)
     elif nombre == 'Aleatorio':
         aleatorio()
+    elif nombre == 'Resetfases':                 # los 4 generadores a su inicio (fase 0)
+        f = B().op('fases')
+        if f is not None:
+            f.par.resetpulse.pulse()
     elif nombre == 'Guardar':
         guardar()
     elif nombre == 'Vermapa':

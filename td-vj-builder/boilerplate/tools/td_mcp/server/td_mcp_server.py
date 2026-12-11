@@ -4,7 +4,7 @@
 # Sin dependencias: habla JSON-RPC/MCP a mano y reenvia por HTTP a
 # /project2/td_mcp (Web Server DAT en 127.0.0.1). Ver ../README.md
 # =============================================================
-import base64, json, os, sys, urllib.request, urllib.error
+import base64, json, os, sys, time, urllib.request, urllib.error
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 TOKEN_COMPU = os.path.join(os.path.expanduser('~'), '.td_mcp', 'token')    # uno por computadora (setup 2026-12-01)
@@ -53,7 +53,7 @@ TOOLS = [
      S({'ruta': {'type': 'string'}}, ['ruta'])),
     ('errores', 'Errores, warnings y script errors recursivos (incluye GLSL TOPs) bajo ruta_op (default /project2).',
      S({'ruta_op': {'type': 'string'}})),
-    ('ver_salida', 'Guarda un TOP como imagen en %TEMP%/td_mcp, devuelve la ruta y la imagen.',
+    ('ver_salida', 'Guarda un TOP como imagen en %TEMP%/td_mcp, devuelve la ruta y la imagen. Tambien un COMP con Out TOP o un PANEL (ej. /project2/ui_perform: la UI de perform, con un OP Viewer temporal que se borra solo).',
      S({'ruta_top': {'type': 'string'}, 'formato': {'type': 'string', 'enum': ['png', 'jpg']}}, ['ruta_top'])),
     ('leer_parametros', 'Parametros de un operador (valor, modo, expresion, bind, menu).',
      S({'ruta': {'type': 'string'}, 'solo_custom': {'type': 'boolean'}, 'filtro': {'type': 'string'}}, ['ruta'])),
@@ -84,6 +84,13 @@ TOOLS = [
 
 def call_tool(name, args):
     res = td(name, args, timeout=600 if name in ('correr_script', 'ejecutar_python') else 60)
+    vueltas = 0
+    while name == 'ver_salida' and isinstance(res, dict) and res.get('esperar') and vueltas < 50:
+        time.sleep(0.1)                  # un panel (la UI): TD necesita unos cuadros para pintarlo
+        res = td(name, args, timeout=60)
+        vueltas += 1
+    if isinstance(res, dict) and res.get('esperar'):
+        raise RuntimeError('TD no termino de pintar el panel en 5 s (la UI muy pesada o TD congelado)')
     if name == 'leer_red':
         txt = '%s · %d nodos%s\n%s' % (res['op'], res['total'], ' (recortado)' if res['recortado'] else '', res['red'])
         return [{'type': 'text', 'text': txt}], False

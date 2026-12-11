@@ -1,6 +1,6 @@
 // midimix.frag — dibujo del MIDI Mix para el mapa del SINTE (modulo lzx_sinte). Las etiquetas van encima (Text TOP).
-// Medidas en pixeles (iguales a mapa.py): 9 columnas de 180 px (8 + MASTER), perillas en y 680/560/440,
-// MUTE y 345, REC ARM y 300, fader de y 70 a 250. Valor = arco de la perilla / llenado del fader.
+// Medidas en pixeles (iguales a mapa.py): 9 columnas de 180 px (8 + MASTER), perillas en y 690/545/400,
+// MUTE y 290, REC ARM y 245, fader de y 70 a 200 (2026-12-02: mas aire para letras mas grandes). Valor = arco de la perilla / llenado del fader.
 uniform vec2  u_res;
 uniform vec4  u_k0; uniform vec4 u_k1; uniform vec4 u_k2; uniform vec4 u_k3;
 uniform vec4  u_k4; uniform vec4 u_k5; uniform vec4 u_k6; uniform vec4 u_k7;   // perilla 1-3 + fader (0..1)
@@ -40,11 +40,12 @@ void main() {
         if (c < 8) {
             vec4 k = colk(c);
             for (int f = 0; f < 3; f++) {
-                vec2 kc = vec2(cx, 680.0 - 120.0 * float(f));
+                vec2 kc = vec2(cx, 690.0 - 145.0 * float(f));
                 float d = length(p - kc);
                 float a = atan(p.x - kc.x, p.y - kc.y);               // 0 arriba, + a la derecha
                 float v = k[f];
                 float aro = fill(abs(d - 34.0) - 4.0);
+                if (v < -0.5) { col = mix(col, CTRL * 0.45, aro); continue; }     // control sin uso: solo el aro, apagado
                 col = mix(col, CTRL, aro);
                 if (a >= -0.75 * PI && a <= -0.75 * PI + v * 1.5 * PI) col = mix(col, acc, aro);
                 col = mix(col, vec3(0.16), fill(d - 24.0));
@@ -55,25 +56,27 @@ void main() {
             }
             // botones MUTE / REC ARM
             for (int b = 0; b < 2; b++) {
-                vec2 bc = vec2(cx, b == 0 ? 345.0 : 300.0);
+                vec2 bc = vec2(cx, b == 0 ? 290.0 : 245.0);
                 float on = b == 0 ? pick(u_m0, u_m1, c) : pick(u_r0, u_r1, c);
-                float dbox = rbox(p, bc, vec2(74.0, 16.0), 8.0);
+                float dbox = rbox(p, bc, vec2(78.0, 19.0), 9.0);
                 col = mix(col, mix(CTRL, acc * 0.75, on), fill(dbox));
                 if (ufila == 4 + b) col += acc * 0.4 * ult * fill(abs(dbox) - 1.5);
             }
             // fader
             float fv = k.w;
-            col = mix(col, vec3(0.08), fill(rbox(p, vec2(cx, 160.0), vec2(7.0, 90.0), 7.0)));
-            col = mix(col, acc, fill(rbox(p, vec2(cx, 70.0 + fv * 90.0), vec2(7.0, max(fv * 90.0, 0.5)), 7.0)));
-            float dcap = rbox(p, vec2(cx, 70.0 + fv * 180.0), vec2(26.0, 7.0), 4.0);
-            col = mix(col, vec3(0.85), fill(dcap));
-            if (ufila == 3) col += acc * 0.5 * ult * fill(abs(dcap) - 2.0);
+            col = mix(col, vec3(0.08), fill(rbox(p, vec2(cx, 135.0), vec2(7.0, 65.0), 7.0)));
+            if (fv > -0.5) {                                                       // fader sin uso: solo el riel
+                col = mix(col, acc, fill(rbox(p, vec2(cx, 70.0 + fv * 65.0), vec2(7.0, max(fv * 65.0, 0.5)), 7.0)));
+                float dcap = rbox(p, vec2(cx, 70.0 + fv * 130.0), vec2(26.0, 7.0), 4.0);
+                col = mix(col, vec3(0.85), fill(dcap));
+                if (ufila == 3) col += acc * 0.5 * ult * fill(abs(dcap) - 2.0);
+            }
         } else {
             // MASTER
             float fv = u_master;
-            col = mix(col, vec3(0.08), fill(rbox(p, vec2(cx, 160.0), vec2(7.0, 90.0), 7.0)));
-            col = mix(col, acc, fill(rbox(p, vec2(cx, 70.0 + fv * 90.0), vec2(7.0, max(fv * 90.0, 0.5)), 7.0)));
-            col = mix(col, vec3(0.85), fill(rbox(p, vec2(cx, 70.0 + fv * 180.0), vec2(26.0, 7.0), 4.0)));
+            col = mix(col, vec3(0.08), fill(rbox(p, vec2(cx, 135.0), vec2(7.0, 65.0), 7.0)));
+            col = mix(col, acc, fill(rbox(p, vec2(cx, 70.0 + fv * 65.0), vec2(7.0, max(fv * 65.0, 0.5)), 7.0)));
+            col = mix(col, vec3(0.85), fill(rbox(p, vec2(cx, 70.0 + fv * 130.0), vec2(26.0, 7.0), 4.0)));
         }
     }
     fragColor = TDOutputSwizzle(vec4(col, 1.0));

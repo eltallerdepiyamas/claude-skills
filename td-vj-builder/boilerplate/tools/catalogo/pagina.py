@@ -25,7 +25,8 @@ def main():
                 apariciones=[dict(show=a['show'], builder=a['builder'], carpeta=a['carpeta'], fecha=a['fecha'])
                              for a in v['apariciones']]))
         items.append(dict(id=i['id'], nombre=i['nombre'], tipo=i['tipo'], shows=i['shows'],
-                          plantilla=i['en_plantilla'], etiquetas=i['etiquetas'], fecha=i['fecha'],
+                          plantilla=i['en_plantilla'], etiquetas=i['etiquetas'],
+                          familia=i.get('familia'), ia=i.get('ia', False), fecha=i['fecha'],
                           descripcion=i['descripcion'], thumb=th, versiones=vs))
     os.makedirs(WEB, exist_ok=True)
     with open(os.path.join(WEB, 'datos.json'), 'w', encoding='utf-8') as f:

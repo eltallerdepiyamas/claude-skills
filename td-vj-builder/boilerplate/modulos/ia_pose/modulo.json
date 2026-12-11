@@ -1,0 +1,12 @@
+{
+  "nombre": "ia_pose",
+  "version": "1.0",
+  "origen": "BOILERPLATE_TD (2026-12-01, Issue #11)",
+  "familia": "ia",
+  "descripcion": "POSE DEL CUERPO con IA (MoveNet Lightning): 17 puntos del artista de cualquier TOP, en un proceso aparte (si la IA truena, TD sigue). out1 = TOP 17x1 (u, v, confianza) · pose = CHOP. Pagina Pose del show. Necesita control/preparar_ia.py. Modo Automatico: la IA solo trabaja con su escena al aire. Trae la escena ESQUELETO (single cam). Solo Windows por ahora.",
+  "requiere": [],
+  "detecta": "/project2/ia_pose",
+  "ui": null,
+  "opcional": [],
+  "licencia": "MoveNet (Google, Apache-2.0; conversion ONNX de PINTO_model_zoo, MIT). El modelo NO va en el repo. onnxruntime-directml: MIT."
+}

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Etiquetas SINTE MIDI Mix</title>
+<!-- Etiquetas del SINTE para pegar en el MIDI Mix (2026-12-02). Imprimir al 100 % (sin "ajustar a la pagina"),
+     medir la linea de 100 mm y, si no mide 100, corregir la escala de la impresora. La separacion entre columnas
+     se tomo de una foto (25.4 mm = 1"): medir entre los centros de dos perillas vecinas y cambiarla arriba si no cuadra.
+     Mismo mapa que modulos/lzx_sinte/sinte_ctl.py y la vista SINTE de la UI. -->
+<style>
+:root { --tinta: #111; --sinte: #6e3fd8; --linea: #999; --bg: #fff; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--tinta); font: 13px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+.panel { padding: 16px; max-width: 900px; }
+.panel h1 { font-size: 18px; margin: 0 0 6px; }
+.panel p { margin: 4px 0; line-height: 1.4; }
+.panel label { display: inline-flex; gap: 6px; align-items: center; margin: 8px 16px 8px 0; }
+.panel input { width: 70px; font: inherit; padding: 3px 5px; }
+.hoja { padding: 10mm; }
+.tira { display: flex; height: var(--alto); margin-bottom: 4mm; border: 0.2mm dashed var(--linea); width: max-content; }
+.celda { width: var(--paso); flex: none; display: flex; align-items: center; justify-content: center; text-align: center;
+  font-weight: 700; letter-spacing: .02em; text-transform: uppercase; font-size: var(--letra); line-height: 1.05;
+  border-right: 0.2mm dotted #ccc; padding: 0 0.6mm; overflow-wrap: anywhere; }
+.celda:last-child { border-right: 0; }
+.encabezado .celda { background: var(--sinte); color: #fff; }
+.vacia { color: #bbb; font-weight: 400; }
+.nombre { font: 600 9pt sans-serif; margin: 0 0 1mm; color: #555; }
+.regla { width: 100mm; height: 3mm; border: 0.3mm solid #000; border-top: 0; margin: 2mm 0 6mm; position: relative; }
+.regla span { position: absolute; top: 3.5mm; left: 0; font-size: 8pt; }
+.lado { display: flex; gap: 4mm; flex-wrap: wrap; }
+.lado .tira { margin-bottom: 0; }
+.lado .celda { width: 22mm; }
+@media print { .panel { display: none; } .hoja { padding: 6mm; } @page { size: landscape; margin: 8mm; } }
+</style>
+</head>
+<body>
+<div class="panel">
+  <h1>Etiquetas del SINTE · MIDI Mix</h1>
+  <p>Imprime al <b>100 %</b> (sin "ajustar a la página"). Mide la línea de 100 mm: si no mide 100, la impresora está escalando.</p>
+  <p>Separación entre columnas: mide entre los centros de dos perillas vecinas. De la foto salió 25.4 mm (1").</p>
+  <label>Separación (mm) <input id="paso" type="number" step="0.1" value="25.4"></label>
+  <label>Alto de tira (mm) <input id="alto" type="number" step="0.5" value="7"></label>
+  <label>Letra (pt) <input id="letra" type="number" step="0.5" value="6.5"></label>
+</div>
+<div class="hoja">
+  <div class="regla"><span>100 mm</span></div>
+  <div id="tiras"></div>
+</div>
+<script>
+const COL = ['GEN A', 'GEN B', 'GEN C', 'GEN D', 'MEZCLA', 'KEY', 'COLOR', 'FEEDBACK'];
+const TIRAS = [
+  ['Encima de todo · columnas', COL, true],
+  ['Perilla de arriba', ['Frecuencia', 'Frecuencia', 'Frecuencia', 'Frecuencia', 'Modo', 'Umbral', 'Tono', 'Zoom']],
+  ['Perilla de en medio', ['Velocidad', 'Velocidad', 'Velocidad', 'Velocidad', 'Pliegue', 'Suavidad', 'Ciclo', 'Giro']],
+  ['Perilla de abajo', ['Fold', 'Fold', 'Fold', 'Fold', 'Escalones', 'Bandas', 'Color / luma', 'Corrimiento']],
+  ['Botón MUTE', ['Mod: no·LFO·graves', 'Mod: no·LFO·graves', 'Mod: no·LFO·graves', 'Mod: no·LFO·graves', 'Invertir', 'Inv. key', 'Inv. paleta', '']],
+  ['Botón REC ARM', ['Rampa ▸', 'Rampa ▸', 'Rampa ▸', 'Rampa ▸', 'Reiniciar', '', '', 'Reset FB']],
+  ['Faders', ['Nivel A', 'Nivel B', 'Nivel C', 'Nivel D', 'Contraste', 'Cuánto key', 'Brillo', 'Feedback']],
+];
+const LADO = [['Columna MASTER', ['Nivel']], ['Botones de la derecha', ['◀ ▶ preset', 'Aleatorio']]];
+const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+function tira([nombre, celdas, enc]) {
+  return `<p class="nombre">${esc(nombre)}</p><div class="tira${enc ? ' encabezado' : ''}">` +
+    celdas.map(t => `<div class="celda${t ? '' : ' vacia'}">${t ? esc(t) : '—'}</div>`).join('') + '</div>';
+}
+function pintar() {
+  const r = document.documentElement.style;
+  const v = (id, d) => { const n = parseFloat(document.getElementById(id).value); return isFinite(n) && n > 0 ? n : d; };
+  r.setProperty('--paso', v('paso', 25.4) + 'mm');
+  r.setProperty('--alto', v('alto', 7) + 'mm');
+  r.setProperty('--letra', v('letra', 6.5) + 'pt');
+  document.getElementById('tiras').innerHTML = TIRAS.map(tira).join('') +
+    '<div class="lado">' + LADO.map(t => '<div>' + tira(t) + '</div>').join('') + '</div>';
+}
+['paso', 'alto', 'letra'].forEach(id => document.getElementById(id).addEventListener('input', pintar));
+pintar();
+</script>
+</body>
+</html>

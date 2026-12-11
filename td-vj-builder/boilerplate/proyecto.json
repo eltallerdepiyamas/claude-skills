@@ -128,6 +128,8 @@
   "_nota_salida_red": "NDI / Spout del show al armar: apagada (no se manda, no gasta) · ndi · spout · ambos. Despues se cambia en la UI: AJUSTES > CONTROLES > NDI / Spout. En Mac no hay Spout (es Syphon).",
   "ui_tema": "clasico",
   "_nota_ui_tema": "Paneles de parametros de la UI de perform: clasico (el de TD, default) · plano (look de VJ: barras llenas como MEZCLA) · google · apple.",
+  "ui_solo_sintes": false,
+  "_nota_ui_solo_sintes": "true = la columna VISUAL solo ensena los sintes de video (sin pestanas VISUALES | SINTES; los demas visuales no salen). Para labs de sintes.",
   "salidas": {
     "_nota": "TOPs que salen a Resolume / proyector; siguen a la resolucion maestra.",
     "visuales": "/project2/fit1",

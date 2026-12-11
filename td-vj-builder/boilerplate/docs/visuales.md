@@ -4,7 +4,9 @@ _Parte de `CLAUDE.md`. Formato del paquete: `visuales/LEEME.md`._
 
 Cada visual de la plantilla es un paquete `visuales/<nombre>/` (shader + `setup.py` + `visual.json` + `thumb.jpg`). Cada show escoge cuales lleva desde `proyecto.json`, y lo bueno de cada show regresa a la plantilla como paquete nuevo: asi la plantilla crece con cada show.
 
-De fabrica: `pulso_neon` · `howler` · `sandin_ip` (base1-3). Ver la lista: `python visuales/catalogo.py`.
+De fabrica (lo unico que trae puesto la plantilla): `pulso_neon` · `howler` · `sandin_ip` (base1-3).
+
+**Los sintes de video son BIBLIOTECA (regla del usuario, 2026-12-10): no vienen puestos, cada show llama los que necesite.** Dos caminos, los dos desde `proyecto.json`: paquetes del catalogo en `visuales -> lista` (`videomancer`: once programas que procesan las camaras o un patron propio · `spectre` · `slitscan` · `smoothlife`) y modulos en `modulos` con `true` (`lzx_sinte` = MAINBOW · `lzx_rutt_etra` · `lzx_waaaves` · `lzx_hypno` · `lzx_eyesy`: cada uno se pone en la primera base libre). Por eso `builders/visuales/` de la plantilla solo trae base1-3. Ver la lista: `python visuales/catalogo.py`.
 
 ## Escoger los visuales de un show
 

@@ -13,6 +13,7 @@ LOG = F + '/control/armar_log.txt'
 
 PASOS = [
     ('FX sin builder de fabrica: bases vacias (solo Trama de fabrica)', 'builders/herramientas/vaciar_fx_sin_builder.py'),
+    ('libreria de shaders antes de las bases (sin ella un GLSL con #include no compila)', 'builders/herramientas/setup_shader_lib.py'),
     ('visuales, FX, escenas y UI (secciones, menus de paleta)', 'builders/build_all.py'),
     ('reset MIDI', 'builders/herramientas/setup_midi_reset.py'),
     ('ensayo (REC)', 'builders/herramientas/setup_ensayo.py'),
@@ -31,6 +32,7 @@ PASOS = [
     ('vigia de audio', 'builders/herramientas/setup_vigia_audio.py'),
     ('MEZCLA visual + CCTV (blend + mezcla + cantidad de FX)', 'builders/herramientas/setup_blend_visesc.py'),
     ('FX globales (+ audio, despues de la MEZCLA)', 'builders/herramientas/setup_fx_globales.py'),
+    ('botones del MIDI Mix (golpes de mano antes de la MEZCLA)', 'builders/herramientas/setup_midimix_botones.py'),
     ('paleta en show (Color A / B: tinta de los LED)', 'builders/herramientas/paleta_show.py'),
     ('modulos de proyecto.json', 'modulos/instalar_proyecto.py'),
     ('golpes de audio (kick / snare)', 'builders/herramientas/setup_golpes_audio.py'),
