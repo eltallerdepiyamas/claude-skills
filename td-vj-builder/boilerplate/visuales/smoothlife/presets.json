@@ -1,0 +1,9 @@
+{
+ "Cultivo": {"Nacer": 0.5, "Morir": 0.5, "Radio": 10.0, "Speed": 1.0, "Lluvia": 0.2, "Filo": 0.5, "Tono": 0.0, "Ciclo": 1.0, "Borde": 0.2, "Estela": 0.5, "Relieve": 0.5},
+ "Microbios": {"Nacer": 0.5, "Morir": 0.5, "Radio": 5.0, "Speed": 1.4, "Lluvia": 0.3, "Filo": 0.5, "Tono": 0.0, "Ciclo": 1.0, "Borde": 0.2, "Estela": 0.3, "Relieve": 0.5},
+ "Gigantes": {"Nacer": 0.5, "Morir": 0.5, "Radio": 12.0, "Speed": 0.8, "Lluvia": 0.2, "Filo": 0.5, "Tono": 0.0, "Ciclo": 1.0, "Borde": 0.0, "Estela": 0.5, "Relieve": 0.8},
+ "Gusanos": {"Nacer": 0.58, "Morir": 0.6, "Radio": 10.0, "Speed": 1.0, "Lluvia": 0.2, "Filo": 0.5, "Tono": 0.3, "Ciclo": 1.0, "Borde": 0.2, "Estela": 0.9, "Relieve": 0.5},
+ "Lento y gordo": {"Nacer": 0.5, "Morir": 0.5, "Radio": 11.0, "Speed": 0.4, "Lluvia": 0.2, "Filo": 0.7, "Tono": 0.0, "Ciclo": 1.0, "Borde": 0.2, "Estela": 0.8, "Relieve": 1.0},
+ "Tinta": {"Nacer": 0.5, "Morir": 0.5, "Radio": 8.0, "Speed": 1.0, "Lluvia": 0.2, "Filo": 0.5, "Tono": 0.0, "Ciclo": 0.3, "Borde": 0.0, "Estela": 0.0, "Relieve": 0.0},
+ "Neon": {"Nacer": 0.5, "Morir": 0.5, "Radio": 10.0, "Speed": 1.0, "Lluvia": 0.2, "Filo": 0.5, "Tono": 0.55, "Ciclo": 2.0, "Borde": 1.0, "Estela": 1.0, "Relieve": 0.2}
+}

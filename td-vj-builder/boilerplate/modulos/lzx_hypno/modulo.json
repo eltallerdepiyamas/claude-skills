@@ -1,0 +1,14 @@
+{
+  "nombre": "lzx_hypno",
+  "version": "1.0",
+  "origen": "BOILERPLATE_TD (2026-12-10, SINTES_LAB)",
+  "familia": "lzx",
+  "descripcion": "HYPNO: instrumento de dos osciladores de formas en una base de visuales (inspirado en el Hypno de Sleepy Circuits). Cada oscilador dibuja barras, circulos, poligono, rafaga, cuadricula o espiral, gira solo y mueve la fase del otro (FM cruzada); mezcla con 5 modos, paleta del show, feedback con zoom / giro (HYPER: el feedback mueve la fase), espejo / caleido y audio. MIDI Mix completo con mapa que se toca, presets, aleatorio y la vista MIDI MIX de la UI (motor de instrumento del modulo lzx_sinte).",
+  "requiere": [],
+  "detecta": "/project2/base*/hyp_mov",
+  "ui": "ui.py",
+  "ui_tarde": true,
+  "opcional": [
+    "lzx_sinte"
+  ]
+}

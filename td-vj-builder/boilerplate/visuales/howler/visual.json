@@ -66,7 +66,9 @@
   "led_nota": "Bandas anchas y de alto contraste: se leen bien en LED. Con Decay alto deja estela larga.",
   "licencia": "propia (El Taller de Piyamas): codigo escrito aqui, se puede usar en shows y en la plantilla (idea del program Howler del LZX Videomancer; no usa codigo de LZX)",
   "show": "PLANTILLA (skill td-video-synth)",
-  "requiere": [],
+  "requiere": [
+    "modulos/lzx_sinte (motor de instrumento: MIDI Mix, mapa, presets; viene en la plantilla)"
+  ],
   "gpu_ms": {
     "PC-SEBAS": {
       "ms": 0.5,

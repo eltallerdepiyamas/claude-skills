@@ -13,7 +13,7 @@ Queda en **`/project1/previz`** (`out1`). Instalarlo no cambia lo que sale y no 
 
 ## Usar
 
-Sin botón en la barra de la UI (ya está llena): se abre desde la página Previz de `/project1/previz` (**Abrir ventana**). Con la ventana abierta cuesta ~1.3 ms por cuadro (medido en UI_LAB, 1920x1080).
+**Pestaña PREVIZ en SHOW** (`ui.py`, 2026-12-03, Tarabeva Morelia): el previz EN VIVO arriba (lo que está al aire, en el escenario) y debajo, en secciones: **VISTA** (Órbita · Frente · Público · FOH · Iso · Dron · Lado), **ESCENA** (un botón por carpeta de `PLANOS/` con `escena.json` + FÁBRICA) y **PARA EL CLIENTE** (Ventana · Fotos de las vistas · Grabar video · Reel). Solo cocina con la pestaña a la vista: oculta = 0 cuadros de render (probado). También se abre desde la página Previz de `/project1/previz` (**Abrir ventana**). Con la ventana abierta cuesta ~1.3 ms por cuadro (medido en UI_LAB, 1920x1080).
 
 Página Previz:
 
@@ -91,4 +91,3 @@ Lo de cada show va en `proyecto.json` → `"previz"` y se lee al instalar (si no
 
 - Leer los PDF directo (hoy hace falta poppler o exportar a JPG).
 - Marcar con número cada pantalla detectada en la vista, para elegir más fácil.
-- Botones de GRABAR / REEL en la UI (hoy en la página Previz).

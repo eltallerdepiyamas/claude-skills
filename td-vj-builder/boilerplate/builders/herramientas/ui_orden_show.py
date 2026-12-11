@@ -13,7 +13,7 @@ AJ = ('hub', 'led')
 # orden (pedido del usuario 2026-12-01): lo que se toca en show primero -> EN VIVO · MEZCLA · FX GLOBALES · VIDEOS ·
 # PILOTO · [CIELO] · AJUSTES. Solo salen las que el show tiene.
 TOP = [('audio', 'EN VIVO'), ('mezcla', 'MEZCLA'), ('fxg', 'FX GLOBALES'), ('videos', 'VIDEOS'), ('piloto', 'PILOTO'),
-       ('cielo', 'CIELO'), ('ajustes', 'AJUSTES')]
+       ('cielo', 'CIELO'), ('previz', 'PREVIZ'), ('ajustes', 'AJUSTES')]
 # PILOTO solo si el show tiene auto_piloto (la pastilla AUTO de la barra lleva aqui); MEZCLA si hay setup_mezcla.py
 SUB = [('hub', 'CONTROLES'), ('led', 'SALIDA')]
 

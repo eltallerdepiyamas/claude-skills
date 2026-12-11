@@ -1,0 +1,47 @@
+{
+ "1973": {
+  "Fold": 2.0,
+  "Warp": 0.3,
+  "Rotspeed": 0.2,
+  "Bandas": 5.0,
+  "Softness": 0.03,
+  "Tono": 0.5,
+  "Speed": 1.0
+ },
+ "Bandas duras": {
+  "Fold": 1.0,
+  "Warp": 0.1,
+  "Rotspeed": 0.0,
+  "Bandas": 8.0,
+  "Softness": 0.005,
+  "Tono": 0.5,
+  "Speed": 0.6
+ },
+ "Seda": {
+  "Fold": 3.5,
+  "Warp": 0.6,
+  "Rotspeed": -0.15,
+  "Bandas": 3.0,
+  "Softness": 0.15,
+  "Tono": 0.35,
+  "Speed": 0.4
+ },
+ "Remolino": {
+  "Fold": 5.0,
+  "Warp": 0.9,
+  "Rotspeed": 0.8,
+  "Bandas": 6.0,
+  "Softness": 0.02,
+  "Tono": 0.65,
+  "Speed": 1.6
+ },
+ "Quieto": {
+  "Fold": 0.5,
+  "Warp": 0.0,
+  "Rotspeed": 0.05,
+  "Bandas": 4.0,
+  "Softness": 0.08,
+  "Tono": 0.5,
+  "Speed": 0.3
+ }
+}

@@ -1,0 +1,52 @@
+{
+ "Clasico": {
+  "Warp": 0.18,
+  "Warpfreq": 6.0,
+  "Warpphase": 0.0,
+  "Decay": 0.97,
+  "Bandas": 5.0,
+  "Seedinject": 0.08,
+  "Tono": 0.5,
+  "Speed": 1.0
+ },
+ "Cortina": {
+  "Warp": 0.05,
+  "Warpfreq": 2.0,
+  "Warpphase": 0.0,
+  "Decay": 0.99,
+  "Bandas": 3.0,
+  "Seedinject": 0.04,
+  "Tono": 0.5,
+  "Speed": 0.5
+ },
+ "Rios": {
+  "Warp": 0.28,
+  "Warpfreq": 3.5,
+  "Warpphase": 0.25,
+  "Decay": 0.985,
+  "Bandas": 4.0,
+  "Seedinject": 0.06,
+  "Tono": 0.3,
+  "Speed": 0.8
+ },
+ "Tormenta": {
+  "Warp": 0.4,
+  "Warpfreq": 14.0,
+  "Warpphase": 0.5,
+  "Decay": 0.95,
+  "Bandas": 8.0,
+  "Seedinject": 0.15,
+  "Tono": 0.5,
+  "Speed": 2.0
+ },
+ "Aire": {
+  "Warp": 0.12,
+  "Warpfreq": 9.0,
+  "Warpphase": 0.0,
+  "Decay": 0.9,
+  "Bandas": 6.0,
+  "Seedinject": 0.4,
+  "Tono": 0.7,
+  "Speed": 1.2
+ }
+}

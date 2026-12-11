@@ -1,0 +1,12 @@
+{
+  "nombre": "lzx_waaaves",
+  "version": "1.0",
+  "origen": "BOILERPLATE_TD (2026-12-02, MIDI_LAB)",
+  "familia": "lzx",
+  "descripcion": "WAAAVES: instrumento de feedback de video en una base de visuales (inspirado en VIDEO_WAAAVES de Andrei Jay). Dos entradas (camara, escena, MAINBOW o RUTT/ETRA) caen en un bucle: zoom, giro, vortice, desplazamiento, delay de hasta 30 cuadros, color de la paleta, negativo, warp, simetria y sangrado; una key decide por donde entra la fuente. MIDI Mix completo con mapa, presets, aleatorio y la vista MIDI MIX de la UI (motor de instrumento del modulo lzx_sinte).",
+  "requiere": [],
+  "detecta": "/project2/base*/eco_cache",
+  "ui": "ui.py",
+  "ui_tarde": true,
+  "opcional": ["lzx_sinte", "lzx_rutt_etra"]
+}

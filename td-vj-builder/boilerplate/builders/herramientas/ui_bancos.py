@@ -217,9 +217,9 @@ def _aplicar():
     if esc is not None:
         nombres = dict(esc.fetch('menu_nombres', {}, search=False))
         nombres['vis'] = {str(v['base']): v['nombre'] for v in visuales}
-        esc.store('menu_nombres', nombres)
-
-    # ---- Conexiones extra a switch2 (visuales despues de la entrada 16) ----
+        _v = nombres
+        if esc.fetch('menu_nombres', None, search=False) != _v:   # solo si cambia: store() avisa a expresiones de paneles ya destruidos y tumbaba a TD (setup_ui.guarda, 2026-12-11)
+            esc.store('menu_nombres', _v)
     for k, n in CONEXIONES_EXTRA:
         if len(sw.inputs) <= k and R.op(n) is not None:
             sw.inputConnectors[k].connect(R.op(n))
@@ -229,9 +229,9 @@ def _aplicar():
             if slot is not None and slot[1] < len(sw.inputs):
                 b = m_vis.resolve(sw.inputs[slot[1]])
                 if b is not None:
-                    b.store('nombre', slot[0].title())
-
-    # ---- Luces del Beatstep: el pad del visual al aire ----
+                    _v = slot[0].title()
+                    if b.fetch('nombre', None, search=False) != _v:   # solo si cambia: store() avisa a expresiones de paneles ya destruidos y tumbaba a TD (setup_ui.guarda, 2026-12-11)
+                        b.store('nombre', _v)
     ex = R.op('bs_luces_exec')
     if ex:
         txt = re.sub(r'def deseados\(\):.*?(?=def onFrameEnd)', LUCES.replace('\\', '\\\\'), ex.text, flags=re.S)

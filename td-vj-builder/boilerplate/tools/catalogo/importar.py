@@ -10,7 +10,8 @@
 # Un shader con el mismo nombre pero otro contenido no se pisa: se copia como <nombre>__<origen>.<ext>.
 import json, os, re, shutil, sys, traceback
 
-_TIPOS = {'visual': ('visuales', 'VISUAL_BASES'), 'fx': ('efectos', 'EFFECT_BASES'), 'escena': ('layouts', None)}
+_TIPOS = {'visual': ('visuales', 'VISUAL_BASES'), 'fx': ('efectos', 'EFFECT_BASES'), 'escena': ('layouts', None),
+          'sinte': ('visuales', 'VISUAL_BASES')}       # SINTES = visuales de sintesis de video
 
 
 def _catalogo_ruta():

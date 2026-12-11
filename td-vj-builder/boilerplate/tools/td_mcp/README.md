@@ -20,7 +20,7 @@ Claude Code ──stdio──> server/td_mcp_server.py ──HTTP 127.0.0.1:9980
 | `buscar` | nodos por nombre, tipo, comentario, texto de DAT o expresion |
 | `errores` | errores y warnings recursivos |
 | `rendimiento` | que cocino en el ultimo cuadro y cuanto cuesta (por contenedor y los mas caros) |
-| `ver_salida` | un TOP como imagen |
+| `ver_salida` | un TOP como imagen (tambien un panel: la UI de perform) |
 | `correr_script` / `ejecutar_python` | un .py de la carpeta del show / Python directo (bloqueados en Solo lectura) |
 | `textport` (v3) | lo ultimo que salio en el Textport (prints y errores de Python con hora: espejo de sys.stdout / stderr) + errores y avisos de los nodos (Error DAT `errores_log`), agrupados con cuantas veces salieron |
 | `ver_red` (v3) | dibuja la red de un COMP como el editor (cajitas por tipo, cables, recuadros `zona_*`) y lista nodos ENCIMADOS y FUERA de todo recuadro (regla de acomodo) |
@@ -87,7 +87,7 @@ Prueba de aceptación: pedirle a Claude *"corre control/diag_todo.py"* y *"ver_s
 
 ## Notas
 
-- `ver_salida` acepta un TOP o un COMP con Out TOP (ej. `blend_switch` → su `out1`). Con PNG también guarda un `_preview.jpg` y manda ese si el PNG pasa de 4 MB (un 1080p pesa ~4.5 MB).
+- `ver_salida` acepta un TOP o un COMP con Out TOP (ej. `blend_switch` → su `out1`). Un PANEL sin Out TOP (ej. `/project2/ui_perform`, 2026-12-01) sale con un TOP temporal `/project2/_cap_mcp` que se borra al tomar la foto: si su ventana esta abierta (`/perform`), Screen Grab del monitor de esa ventana = la UI tal cual (si otra ventana la tapa, sale eso); sin ventana, OP Viewer, que en TD 2023 solo pinta las cajas, sin textos ni imagenes. Va en dos vueltas (TD responde `esperar` y el servidor vuelve a preguntar hasta 5 s); con un servidor de antes se ve `{"esperar": true}`: pedirla otra vez o reconectar el MCP. Con PNG también guarda un `_preview.jpg` y manda ese si el PNG pasa de 4 MB (un 1080p pesa ~4.5 MB).
 - Cambiar los callbacks: **cambiar el texto de `callbacks` cuelga el Web Server DAT** (pasó 2 veces el 2026-11-04, una con la recarga diferida). Hacerlo desde el **Textport**: el setup del paso 1, o `recargar_callbacks.py` (cambia el texto y reinicia el web server con **Activo** off → on, sin regenerar token). Si el MCP deja de responder: apagar y prender **Activo** en `/project2/td_mcp`.
 - `leer_parametros` ya no truena con menús vacíos (`menuNames` = None).
 - Cambios en `server/td_mcp_server.py` piden reiniciar el MCP en Claude Code (`/mcp` → reconnect, o reiniciar la sesión).

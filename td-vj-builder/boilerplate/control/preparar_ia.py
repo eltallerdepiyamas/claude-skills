@@ -37,6 +37,10 @@ MODELOS = [
     ('modelos/depth_anything_v2_small_fp16.onnx',
      'https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_fp16.onnx',
      '2df6223f206b5164e21f664ace61dabeb9bb6a49b8b5a3e00510b4807d0f5b04', 'ia_profundidad (Apache-2.0)'),
+    # MediaPipe Hands, landmarks (21 puntos por mano, entrada 224x224); OpenCV Zoo, Apache-2.0
+    ('modelos/manos/handpose_mediapipe_2023feb.onnx',
+     'https://huggingface.co/opencv/handpose_estimation_mediapipe/resolve/main/handpose_estimation_mediapipe_2023feb.onnx',
+     'db0898ae717b76b075d9bf563af315b29562e11f8df5027a1ef07b02bef6d81c', 'manos (Apache-2.0)'),
 ]
 ESTILO_URL = ('https://media.githubusercontent.com/media/onnx/models/main/validated/vision/style_transfer/'
               'fast_neural_style/model/%s-9.onnx')
@@ -47,10 +51,18 @@ ESTILOS = {
     'udnie': '8656b6ce7dec8f22ee13c2d557d6b67bd6f550dde88d0f2e7c9972aeb765cc0d',
     'pointilism': '5ee2b8d4d6bc60a777f54e0fe96a1b717360a004b79d56c67390d4a975b14d98',
 }
-POSE = ('modelos/pose/movenet_lightning_v4.onnx',
-        'https://s3.ap-northeast-2.wasabisys.com/pinto-model-zoo/115_MoveNet/lightning_v4/resources.tar.gz',
-        'saved_model/model_float32.onnx',
-        'cef71b1defc141f5314f0bc550ff4b2df637e572d77e0f598566fc62338d32b4')
+# modelos que vienen dentro de un paquete (.tar.gz) de PINTO_model_zoo: (archivo, url, dentro del paquete, sha256, para que)
+PAQUETES = [
+    ('modelos/pose/movenet_lightning_v4.onnx',
+     'https://s3.ap-northeast-2.wasabisys.com/pinto-model-zoo/115_MoveNet/lightning_v4/resources.tar.gz',
+     'saved_model/model_float32.onnx',
+     'cef71b1defc141f5314f0bc550ff4b2df637e572d77e0f598566fc62338d32b4', 'pose, Apache-2.0'),
+    # MediaPipe Face Mesh V2 (478 puntos de la cara, entrada 256x256)
+    ('modelos/cara/facemesh_v2_256.onnx',
+     'https://s3.ap-northeast-2.wasabisys.com/pinto-model-zoo/410_FaceMeshV2/resources.tar.gz',
+     'face_landmarks_detector_1x3x256x256.onnx',
+     '70fe4e14169ca084b03b8103077a4051296e07939a19c1fdfd1f18b3792b4048', 'cara, Apache-2.0'),
+]
 
 ok_total = []
 
@@ -96,18 +108,17 @@ def archivo(car, rel, url, huella, para, revisar):
     return True
 
 
-def pose(car, revisar):
-    rel, url, dentro, huella = POSE
+def paquete(car, rel, url, dentro, huella, para, revisar):
     ruta = os.path.join(car, rel)
     if os.path.exists(ruta) and sha(ruta) == huella:
-        msg('[ok]', '%s (pose, Apache-2.0)' % rel)
+        msg('[ok]', '%s (%s)' % (rel, para))
         return
     if revisar:
-        msg('[X]', '%s falta (pose)' % rel)
+        msg('[X]', '%s falta (%s)' % (rel, para))
         return
-    print('     bajando la pose (paquete de 72 MB, se queda solo el modelo de 9 MB) ...', flush=True)
+    print('     bajando %s (paquete completo, se queda solo el modelo) ...' % rel, flush=True)
     with tempfile.TemporaryDirectory(dir=car) as t:
-        tgz = os.path.join(t, 'pose.tar.gz')
+        tgz = os.path.join(t, 'paquete.tar.gz')
         bajar(url, tgz)
         with tarfile.open(tgz) as z:
             z.extract(dentro, t)
@@ -116,7 +127,7 @@ def pose(car, revisar):
     if sha(ruta) != huella:
         msg('[X]', '%s distinto (la huella no coincide)' % rel)
     else:
-        msg('[ok]', '%s bajado (pose)' % rel)
+        msg('[ok]', '%s bajado (%s)' % (rel, para))
 
 
 def python311():
@@ -207,7 +218,8 @@ def main():
                                 os.path.join(car, 'modelos', 'estilo', e + '-9.onnx'), dyn], check=True)
             if not os.path.exists(dyn):
                 msg('[X]', 'modelos/estilo/%s-dyn.onnx falta (correr sin --revisar)' % e)
-    pose(car, o.revisar)
+    for rel, url, dentro, huella, para in PAQUETES:
+        paquete(car, rel, url, dentro, huella, para, o.revisar)
     if py:
         probar_onnx(py, car)
     if o.pesados:

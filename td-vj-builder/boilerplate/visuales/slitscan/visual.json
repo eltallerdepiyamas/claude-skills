@@ -1,0 +1,76 @@
+{
+  "nombre": "slitscan",
+  "titulo": "Slitscan",
+  "descripcion": "Cada parte de la pantalla muestra un momento distinto de los ultimos 2 segundos: slit-scan clasico, vortice temporal, reloj y mosaico de tiempos, sobre las camaras o un patron propio.",
+  "mood": [
+    "liquido",
+    "psicodelico",
+    "camara"
+  ],
+  "tags": [
+    "video synth",
+    "slitscan",
+    "tiempo",
+    "camara",
+    "procesador",
+    "vortice"
+  ],
+  "clase": "procesador",
+  "sliders": [
+    {
+      "rol": "intensidad",
+      "nombre": "Intensity",
+      "uniform": "u_intensity",
+      "min": 0.0,
+      "max": 1.5,
+      "default": 1.0,
+      "hace": "nivel de salida"
+    },
+    {
+      "rol": "velocidad",
+      "nombre": "Speed",
+      "uniform": "u_speed",
+      "min": 0.0,
+      "max": 3.0,
+      "default": 1.0,
+      "hace": "velocidad del patron propio y de la onda"
+    },
+    {
+      "rol": "distorsion",
+      "nombre": "Profundidad",
+      "uniform": "u_prof",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.7,
+      "hace": "cuanto tiempo abarca el mapa (hasta 60 cuadros)"
+    },
+    {
+      "rol": "color",
+      "nombre": "Tono",
+      "uniform": "u_tono",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.0,
+      "hace": "tono de la paleta para el tinte"
+    },
+    {
+      "rol": "firma",
+      "nombre": "Torsion",
+      "uniform": "u_torsion",
+      "min": -2.0,
+      "max": 2.0,
+      "default": 0.0,
+      "hace": "espiral del mapa: en radial es el vortice"
+    }
+  ],
+  "audio": true,
+  "feedback": false,
+  "led": true,
+  "led_nota": "Trabaja a media resolucion (la memoria son 60 cuadros): se ve suave, bien para LED. Usa ~125 MB de GPU.",
+  "licencia": "propia (El Taller de Piyamas): codigo escrito aqui, se puede usar en shows y en la plantilla (idea del slit-scan clasico y del program Temporal Vortex de la libreria comunitaria del Videomancer; no usa su codigo)",
+  "show": "PLANTILLA (skill td-video-synth)",
+  "requiere": [
+    "modulos/lzx_sinte (motor de instrumento: MIDI Mix, mapa, presets; viene en la plantilla)"
+  ],
+  "gpu_ms": {}
+}

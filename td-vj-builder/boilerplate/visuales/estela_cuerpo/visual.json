@@ -1,0 +1,74 @@
+{
+  "nombre": "estela_cuerpo",
+  "titulo": "Estela del cuerpo",
+  "descripcion": "El artista pinta con luz: sus manos (o pies, o todo el cuerpo) dejan trazos de la paleta que se arremolinan. Usa la pose de la IA (ia_pose).",
+  "mood": [
+    "organico",
+    "danza",
+    "interactivo"
+  ],
+  "tags": [
+    "IA",
+    "pose",
+    "feedback",
+    "estela"
+  ],
+  "sliders": [
+    {
+      "rol": "intensidad",
+      "nombre": "Intensity",
+      "uniform": "u_intensity",
+      "min": 0.0,
+      "max": 1.5,
+      "default": 1.0,
+      "hace": "brillo de los trazos"
+    },
+    {
+      "rol": "velocidad",
+      "nombre": "Speed",
+      "uniform": "u_speed",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.3,
+      "hace": "que tan rapido se mueven los remolinos"
+    },
+    {
+      "rol": "distorsion",
+      "nombre": "Remolino",
+      "uniform": "u_remolino",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.4,
+      "hace": "cuanto arrastran los remolinos la estela"
+    },
+    {
+      "rol": "color",
+      "nombre": "Tono",
+      "uniform": "u_tono",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.3,
+      "hace": "cruce entre los dos colores de la paleta"
+    },
+    {
+      "rol": "firma",
+      "nombre": "Estela",
+      "uniform": "u_estela",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.7,
+      "hace": "largo de la estela"
+    }
+  ],
+  "audio": true,
+  "feedback": true,
+  "led": true,
+  "led_nota": "Trazos gruesos y suaves: se leen bien en LED. Con Grosor bajo y Estela alta queda textura fina.",
+  "licencia": "propia (El Taller de Piyamas). La pose: MoveNet (Apache-2.0) via modulos/ia_pose.",
+  "show": "PLANTILLA (Issue #11)",
+  "requiere": [
+    "modulo ia_pose instalado",
+    "IA en la compu: python control/preparar_ia.py"
+  ],
+  "gpu_ms": {}
+}

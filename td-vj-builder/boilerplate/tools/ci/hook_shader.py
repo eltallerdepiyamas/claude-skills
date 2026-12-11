@@ -15,7 +15,7 @@ except Exception:
 entrada = datos.get('tool_input') or {}
 respuesta = datos.get('tool_response') or {}
 ruta = entrada.get('file_path') or (respuesta.get('filePath') if isinstance(respuesta, dict) else None) or ''
-if not ruta.lower().endswith(('.frag', '.glsl')) or not os.path.exists(ruta):
+if not ruta.lower().endswith(('.frag', '.glsl', '.vert')) or not os.path.exists(ruta):
     sys.exit(0)
 validador = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'validar_shaders.py')
 r = subprocess.run([sys.executable, validador, ruta], capture_output=True, text=True, encoding='utf-8', errors='replace')

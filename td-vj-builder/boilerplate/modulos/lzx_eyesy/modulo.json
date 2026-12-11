@@ -1,0 +1,14 @@
+{
+  "nombre": "lzx_eyesy",
+  "version": "1.0",
+  "origen": "proyecto EYESY del usuario (2026-07) -> BOILERPLATE_TD (2026-12-10, SINTES_LAB)",
+  "familia": "lzx",
+  "descripcion": "EYESY: instrumento de osciloscopio en una base de visuales (los modes scope / barras / spectrum del EYESY de Critter & Guitari re-interpretados). La onda del audio crudo dibuja la imagen en 11 modos (linea, rayos, area, barras, paneles, espectro, anillo, rejilla), con la paleta del show, reticula y estela. MIDI Mix con mapa que se toca, presets, aleatorio y la vista MIDI MIX (motor de instrumento del modulo lzx_sinte).",
+  "requiere": [],
+  "detecta": "/project2/base*/ey_mov",
+  "ui": "ui.py",
+  "ui_tarde": true,
+  "opcional": [
+    "lzx_sinte"
+  ]
+}

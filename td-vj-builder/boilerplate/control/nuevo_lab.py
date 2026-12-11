@@ -4,7 +4,7 @@
 FUERA de TD, con Python normal, desde la carpeta de la plantilla:
     python control/nuevo_lab.py ia               -> 01. FREELANCE/2026/_IA_LAB  (IA_LAB.toe)
     python control/nuevo_lab.py ia --sin-video   -> sin los videos de assets/ (164 MB menos; la CAM de stock queda negra)
-    python control/nuevo_lab.py ia --local       -> C:/labs/_IA_LAB (fuera de Drive: mas rapido y sin .toe cortados)
+    python control/nuevo_lab.py ia --local       -> D:/labs/_IA_LAB (fuera de Drive y de C: mas rapido y sin .toe cortados)
 
 Por que (2026-12-01): tres sesiones probaban a la vez en el mismo UI_LAB: la UI se veia encimada mientras otra la
 rehacia y TD crasheo con varias trabajando juntas. Un lab por tarea = cada sesion prueba sola.
@@ -52,7 +52,8 @@ def main():
         print(__doc__)
         return 2
     nombre = re.sub(r'[^A-Za-z0-9]+', '_', args[0]).strip('_').upper()
-    base = 'C:/labs' if '--local' in sys.argv else os.path.join(FREELANCE, '2026')
+    # local = fuera de Drive y fuera de C (pedido del usuario 2026-12-01: C es del sistema): D:/labs; sin D, C:/labs
+    base = ('D:/labs' if os.path.isdir('D:/') else 'C:/labs') if '--local' in sys.argv else os.path.join(FREELANCE, '2026')
     if '--en' in sys.argv:                                   # otra carpeta (pruebas)
         base = sys.argv[sys.argv.index('--en') + 1]
         args = [a for a in args if a != base]

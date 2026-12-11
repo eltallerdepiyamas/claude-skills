@@ -122,6 +122,10 @@ if fin is not None:
         cr = P1.create(crossTOP, 'fxg_cantidad')
         cr.nodeX, cr.nodeY = fin.nodeX + 200, fin.nodeY - 150
         cr.comment = 'CANTIDAD de FX globales (fader 3) · setup_mezcla.py'
+    # nunca en circulo: si el ultimo FX (VVeb) quedo DESPUES del cruce, regresa a leer de CIRCUIT B.
+    # (asi se veia negra la salida, 2026-12-02)
+    if cr is not None and fin.inputs and fin.inputs[0] is cr and P1.op('curcuitBending1') is not None and fin.name != 'curcuitBending1':
+        fin.inputConnectors[0].connect(P1.op('curcuitBending1').outputConnectors[0])
     # lo que salia del ultimo FX ahora sale del cruce (idempotente: se puede correr a medias y otra vez)
     for owner, idx in [(k.owner, k.index) for oc in fin.outputConnectors for k in oc.connections if k.owner != cr]:
         owner.inputConnectors[idx].connect(cr)
@@ -143,6 +147,31 @@ void main() {
 }
 '''
 C.op('arriba_lk').par.value0w.expr = "(2 if op('..').par.Lumainv else 1) if op('..').par.Lumausar else 0"
+
+# VISUAL B (2026-12-10, pedido del usuario: "combinar mi visual uno con el visual 2", "visual con sinte"): la capa que
+# se mezcla con el visual ya no es solo la ESCENA: Capab = 'visualb' mete en su lugar OTRO visual o sinte (Visualb =
+# su entrada en switch2). Todo lo demas (modos, orden, luma, faders, al golpe) sigue igual: el fader 2 es la capa B.
+#   in_b (Select TOP: out1 de la base elegida) -> capa_b (Switch: in_escena / in_b) -> donde antes entraba in_escena
+# La base B cocina solo mientras esta elegida. Sus perillas se mueven poniendola al aire (o en su panel).
+if not hasattr(C.par, 'Capab'):
+    q = pg.appendMenu('Capab', label='Con que se mezcla el visual')[0]
+    q.menuNames, q.menuLabels = ['escena', 'visualb'], ['ESCENA (camaras)', 'VISUAL B']
+    q.default = q.val = 'escena'
+if not hasattr(C.par, 'Visualb'):
+    q = pg.appendInt('Visualb', label='Visual B (entrada de switch2)')[0]
+    q.min, q.max, q.normMin, q.normMax, q.clampMin, q.clampMax = 0, 31, 0, 31, True, True
+    q.default = q.val = 0
+_ib = C.op('in_b') or C.create(selectTOP, 'in_b')
+_ib.par.top.expr = "op('mezcla_lib').module.top_b() if parent().par.Visualb >= 0 else ''"
+_cb = C.op('capa_b') or C.create(switchTOP, 'capa_b')
+_cb.inputConnectors[0].connect(C.op('in_escena'))
+_cb.inputConnectors[1].connect(_ib)
+_cb.par.index.expr = "1 if (parent().par.Capab.eval() == 'visualb' and op('in_b').par.top.eval() is not None) else 0"
+for _c in list(C.op('in_escena').outputConnectors[0].connections):
+    if _c.owner is not _cb:
+        _c.connect(_cb)                       # bypass, abajo_sw y arriba_sw leen ahora la capa B
+_ib.nodeX, _ib.nodeY = C.op('in_escena').nodeX, C.op('in_escena').nodeY - 150
+_cb.nodeX, _cb.nodeY = C.op('in_escena').nodeX + 150, C.op('in_escena').nodeY - 75
 
 LIB = r'''# mezcla_lib — MEZCLA de un toque (lo escribe builders/herramientas/setup_mezcla.py; no editar aqui)
 # orden = como salen en la UI: fila 1 SOLO VISUAL + 3 modos · fila 2 SOLO CCTV + 3 modos
@@ -196,6 +225,77 @@ def luma_es(inv=False):
     return bool(c.par.Lumausar.eval()) and bool(c.par.Lumainv.eval()) == bool(inv)
 
 
+def top_b():
+    """Ruta del out1 del visual B (la entrada Visualb de switch2); '' si no hay."""
+    try:
+        sw = op('/project2/switch2')
+        b = op('/project2/vis_knobs_lib').module.resolve(sw.inputs[int(parent().par.Visualb.eval())])
+        o = b.op('out1') if b is not None else None
+        return o.path if o is not None else ''
+    except Exception:
+        return ''
+
+
+def capa_b():
+    """'escena' (las camaras, lo normal) o 'visualb' (otro visual o sinte)."""
+    c = parent()
+    return 'visualb' if (c.par.Capab.eval() == 'visualb' and top_b()) else 'escena'
+
+
+def opciones_b():
+    """[(entrada de switch2, nombre, 'visual' | 'sinte')] de lo que puede ser la capa B (lo guarda ui_mezcla.py)."""
+    return [tuple(o) + ('visual',) * (3 - len(o)) for o in parent().fetch('visualb_opciones', [], search=False)]
+
+
+def nombre_visual_b():
+    k = int(parent().par.Visualb.eval())
+    return str({o[0]: o[1] for o in opciones_b()}.get(k, 'VISUAL %d' % (k + 1))).upper()
+
+
+def clase_b():
+    """La CATEGORIA de la capa B: 'escena' (camaras) · 'visual' (red de nodos o shader) · 'sinte' (sinte de video)."""
+    if capa_b() == 'escena':
+        return 'escena'
+    return {o[0]: o[2] for o in opciones_b()}.get(int(parent().par.Visualb.eval()), 'visual')
+
+
+def nombre_b():
+    """Como se llama la capa B en los letreros: CCTV o el nombre del visual / sinte B."""
+    return 'CCTV' if capa_b() == 'escena' else 'B: ' + nombre_visual_b()
+
+
+def poner_b(dato):
+    """'escena' = las camaras · 'visual' / 'sinte' = esa categoria (el ultimo que se uso de ella) · '+' / '-' = el
+    siguiente / anterior DE LA MISMA categoria · 'visualb' = el elegido · numero = esa entrada de switch2."""
+    c = parent()
+    dato = str(dato)
+    if dato == 'escena':
+        c.par.Capab = 'escena'
+        return
+    cl = {o[0]: o[2] for o in opciones_b()}
+    if not cl:
+        return
+    k = int(c.par.Visualb.eval())
+    if dato in ('visual', 'sinte'):
+        ks = [x for x in cl if cl[x] == dato]
+        if not ks:
+            return
+        k = c.fetch('visualb_ultimo_' + dato, ks[0], search=False)
+        k = k if k in ks else ks[0]
+    elif dato in ('+', '-'):
+        ks = [x for x in cl if cl[x] == cl.get(k, 'visual')] or list(cl)
+        k = ks[((ks.index(k) if k in ks else 0) + (1 if dato == '+' else -1)) % len(ks)]
+    elif dato != 'visualb':
+        k = int(float(dato))
+    elif k not in cl:
+        k = list(cl)[0]
+    c.par.Visualb = k
+    c.par.Capab = 'visualb'
+    c.store('visualb_ultimo_' + cl.get(k, 'visual'), k)
+    if not c.par.On.eval():                   # la mezcla estaba apagada (solo se veia la capa B): se queda igual, pero viva
+        c.par.On, c.par.Solocctv, c.par.Solovisual = True, True, False
+
+
 def opacidad(d):
     """Sube / baja la opacidad del CCTV en pasos de 5 % (d = +1 / -1; 0 = al 100 %)."""
     p = parent().par.Opacidad
@@ -224,11 +324,11 @@ def texto():
     c = parent()
     m = actual()
     if m == 'cctv':
-        return 'SOLO CCTV  ·  %d %%' % round(c.par.Opacidad.eval() * 100)
+        return 'SOLO %s  ·  %d %%' % (nombre_b(), round(c.par.Opacidad.eval() * 100))
     if m == 'visual':
         return 'SOLO VISUAL  ·  %d %%' % round(c.par.Nivelvisual.eval() * 100)
     lk = ('  ·  LUMA INV' if c.par.Lumainv.eval() else '  ·  LUMA KEY') if c.par.Lumausar.eval() else ''
-    v, k = 'VISUAL %d %%' % round(c.par.Nivelvisual.eval() * 100), 'CCTV %d %%' % round(c.par.Opacidad.eval() * 100)
+    v, k = 'VISUAL %d %%' % round(c.par.Nivelvisual.eval() * 100), '%s %d %%' % (nombre_b(), round(c.par.Opacidad.eval() * 100))
     abajo, arriba = (k, v) if visual_arriba() else (v, k)
     return '%s  +  %s arriba  ·  %s%s' % (abajo, arriba, NOMBRE.get(m, m.upper()), lk)
 '''
@@ -238,7 +338,7 @@ d.nodeX, d.nodeY = 0, 500
 # cada cambio de la mezcla (UI, MIDI o Stream Deck) se le avisa al Stream Deck
 av = C.op('mezcla_aviso') or C.create(parameterexecuteDAT, 'mezcla_aviso')
 av.par.op = C.path
-av.par.pars = 'On Modo Arriba Solovisual Solocctv Lumausar Lumainv Opacidad Nivelvisual Fxglobales'
+av.par.pars = 'On Modo Arriba Solovisual Solocctv Lumausar Lumainv Opacidad Nivelvisual Fxglobales Capab Visualb'
 av.par.valuechange = True
 av.nodeX, av.nodeY = 200, 500
 av.text = '''# mezcla_aviso — la mezcla cambio: se le avisa al Stream Deck (builders/herramientas/setup_mezcla.py)
@@ -268,7 +368,10 @@ def onValueChange(channel, sampleIndex, val, prev):
     n = MAPA.get(channel.name)
     if n is not None:
         v = val / 127.0 if (val > 1.0001 or prev > 1.0001) else val      # el MIDI llega 0-127 o ya 0-1
-        getattr(op('/project1/blend_vis_esc').par, n).val = max(0.0, min(1.0, v))
+        c = op('/project1/blend_vis_esc')
+        getattr(c.par, n).val = max(0.0, min(1.0, v))
+        if not c.par.On.eval():               # mezcla apagada: los faders no hacian nada; ahora queda en SOLO CCTV, viva
+            c.par.On, c.par.Solocctv, c.par.Solovisual = True, True, False
     return
 '''
 print('[ok] MEZCLA:', d.module.texto(), '· errores', C.op('arriba_lk').errors() or 'ninguno')

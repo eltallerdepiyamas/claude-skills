@@ -213,6 +213,21 @@ def retraso():
     return int(round(min(max(_M.get('lat', 0.0), 0.0), 7)))
 
 
+_VOLVIO = {}
+
+
+def retraso_de(cache):
+    # 0 al volver a cocinarse (fuera del aire el Cache TOP se queda con cuadros viejos y, al volver, salia otro video
+    # un instante; 2026-12-01) y sube conforme se llena con cuadros nuevos
+    f = absTime.frame
+    d = _VOLVIO.get(cache.path)
+    if d is None or f - d[1] > 2 or f < d[1]:
+        d = [f, f]
+    d[1] = f
+    _VOLVIO[cache.path] = d
+    return min(retraso(), f - d[0])
+
+
 def estado():
     m = modo()
     if m == 'apagado':
@@ -346,7 +361,7 @@ rc.par.pixeldat = pr
 rt = nodo(cacheTOP, 'retraso', 200, -200)
 rt.inputConnectors[0].connect(sel)
 rt.par.cachesize = 8
-rt.par.outputindex.expr = "-op('ia_lib').module.retraso()"
+rt.par.outputindex.expr = "-op('ia_lib').module.retraso_de(me)"
 rt.par.active = True
 o3 = nodo(outTOP, 'out3', 400, -350)
 o3.inputConnectors[0].connect(rt)
